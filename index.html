@@ -2406,12 +2406,12 @@ function drawTabs(){
   $('stabs').innerHTML=['web','chat'].map(function(r){return '<button class="'+(SC.room===r?'on':'')+'" onclick="setRoom(\''+r+'\')">'+(r==='web'?'':'')+ROOMS[r].t+'</button>'}).join('');
 }
 function drawHint(){
-  var b=$('shintb');if(!b)return;
+  var b=$('shintb');
   var own=ME.role==='owner';
   var ex=exampleFor(SC.room),cs=accCands(SC.room);
   var ban=$('rbanner');if(ban)ban.innerHTML='ห้องที่เปิดอยู่: <b>'+ROOMS[SC.room].t+'</b> · ใช้ได้เฉพาะบัญชีช่องทาง'+(SC.room==='web'?'เว็บไซต์':'แชท');
   var ph=$('sx');if(ph)ph.placeholder='พิมพ์ เช่น '+ex.full;
-  b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
+  if(b)b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
   '<p><b>พิมพ์เหมือนแชทในไลน์ได้เลย</b> ขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' ตามด้วยยอด ชื่อรายการ และบัญชี ลำดับคำไม่ตายตัว</p>'+
   '<p><b>ตัวอย่างห้อง'+(SC.room==='web'?'เว็บไซต์':'แชท')+'</b><br>'+esc(ex.full)+'<br>'+esc(ex.short)+' (ไม่ใส่ยอด = ใช้ยอดจากสลิป)</p>'+
   '<p>• แนบสลิปได้สูงสุด '+MAXIMG+' รูป ไม่แนบก็ได้ แต่ต้องพิมพ์ยอดเอง (แนบพร้อมกันตอนกดส่ง)<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป (ไม่มีสลิป = เวลาที่ส่ง) ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
@@ -2740,7 +2740,6 @@ function findAccIn(tokens,cands){
 function chatInner(){
   return '<div class="stabs" id="stabs"></div>'+
   '<div class="rbanner" id="rbanner"></div><input id="sfile" type="file" accept="image/*" multiple style="display:none" onchange="staffPick(this)">'+
-  '<details class="shint" id="shint"><summary>ตัวอย่างการพิมพ์ (กดเพื่อซ่อน/แสดง)</summary><div id="shintb"></div></details>'+
   '<div class="smsgs" id="smsgs"></div>'+
   '<div class="scmp"><div id="sstat" class="sstat"></div><div id="spend" class="spend"></div>'+
   '<div class="sslot" id="satt"></div>'+
