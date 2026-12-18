@@ -252,6 +252,19 @@ body.staff .side,body.staff .top,body.staff .bnav,body.staff main{display:none!i
 .ccard .cck{display:flex;gap:8px;margin-top:10px}
 @media(max-width:700px){.ochat{height:calc(100vh - 340px);min-height:380px}}
 
+
+.qpick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid #cfe5f8;background:#fff;border-radius:14px;padding:10px 14px;font:inherit;cursor:pointer;margin:4px 0;color:var(--text)}
+.qpick .qpt{flex:1;min-width:0}.qpick small{display:block;color:var(--mute);font-size:12px}.qpick b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qpick span{color:#2a78b8;font-size:13px;flex:none}
+.qrow2 #qa{flex:1;width:100%;min-width:0}
+.qsheet{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:200;background:rgba(30,40,60,.38);align-items:flex-end;justify-content:center}
+.qsheet.on{display:flex}
+.qsb{width:100%;max-width:860px;max-height:82vh;display:flex;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+.qsh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.qsh b{flex:1;text-align:center;font-size:16px}.qsh button{border:0;background:none;color:#2a78b8;font:inherit;font-size:15px;padding:6px 8px;cursor:pointer;min-width:52px}
+.qsl{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 8px 14px}
+.qr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #eef3f8;background:none;font:inherit;font-size:16px;padding:15px 10px;cursor:pointer;color:var(--text)}
+.qr span{flex:1;min-width:0}.qr small{color:var(--mute);font-size:13px}.qr i{color:var(--mute);font-style:normal;font-size:20px}.qr.alt{color:#2a78b8}.qr:active{background:var(--soft)}
+.qe{padding:28px 12px;text-align:center;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -2292,10 +2305,44 @@ function loadAliases(){
 }
 
 /* ---------- หมวดหมู่สำหรับปุ่มเลือกกด / คำสั่งแบบเร็ว / ซิงก์สด ---------- */
-function catChoices(){
-  var own=ME.role==='owner';
-  if(own)return (SC.qtype==='exp'?EXPC:INCC).slice();
-  return ((SC.cats&&SC.cats.inc)||[]).slice();
+function catGroups(){
+  var own=ME.role==='owner',t=own?SC.qtype:'inc';
+  var cats=own?(t==='exp'?EXPC:INCC):((SC.cats&&SC.cats.inc)||[]);
+  var pl=own?prods():((SC.cats&&SC.cats.prods)||[]);
+  pl=(pl||[]).filter(function(p){return p&&p.type===t&&p.name});
+  var g=cats.map(function(c){return{cat:c,label:c,items:[]}}),oth={cat:'',label:'อื่น ๆ',items:[]};
+  pl.forEach(function(p){var x=null;g.forEach(function(y){if(y.cat===p.cat)x=y});(x||oth).items.push(String(p.name))});
+  if(oth.items.length)g.push(oth);
+  g.forEach(function(y){y.items.sort(function(a,b){return a.localeCompare(b,'th')})});
+  return g;
+}
+function qSheet(){
+  var el=$('qsheet');if(el)return el;
+  el=document.createElement('div');el.id='qsheet';el.className='qsheet';
+  el.onclick=function(e){if(e.target===el)qClose()};
+  el.innerHTML='<div class="qsb"><div class="qsh"><button type="button" id="qsback" onclick="qBack()">กลับ</button><b id="qst"></b><button type="button" onclick="qClose()">ปิด</button></div><div class="qsl" id="qsl"></div></div>';
+  document.body.appendChild(el);return el;
+}
+function qOpen(){SC.qg=catGroups();SC.qstep=-1;qSheet().className='qsheet on';qRender()}
+function qClose(){var el=$('qsheet');if(el)el.className='qsheet'}
+function qBack(){SC.qstep=-1;qRender()}
+function qRender(){
+  var g=SC.qg||[],l=$('qsl'),t=$('qst'),b=$('qsback');
+  if(SC.qstep<0){
+    t.textContent='เลือกหมวดหมู่';b.style.visibility='hidden';
+    l.innerHTML=g.length?g.map(function(y,i){return '<button type="button" class="qr" onclick="qCat('+i+')"><span>'+esc(y.label)+'</span><small>'+(y.items.length?y.items.length+' รายการ':'')+'</small><i>&rsaquo;</i></button>'}).join(''):'<div class="qe">ยังไม่มีหมวดหมู่ในระบบ</div>';
+  }else{
+    var y=g[SC.qstep];t.textContent=y.label;b.style.visibility='visible';
+    l.innerHTML='<button type="button" class="qr alt" onclick="qItem('+SC.qstep+',-1)"><span>ใช้ชื่อหมวดหมู่ ('+esc(y.label)+')</span></button>'+y.items.map(function(n,j){return '<button type="button" class="qr" onclick="qItem('+SC.qstep+','+j+')"><span>'+esc(n)+'</span></button>'}).join('');
+  }
+  l.scrollTop=0;
+}
+function qCat(i){var y=SC.qg[i];if(!y)return;if(!y.items.length){qItem(i,-1);return}SC.qstep=i;qRender()}
+function qItem(i,j){
+  var y=SC.qg[i];if(!y)return;
+  var name=j<0?(y.cat||y.label):y.items[j];
+  SC.qsel={cat:y.cat,name:name,type:ME.role==='owner'?SC.qtype:'inc'};
+  $('qi').value=name;qClose();drawQuick();
 }
 function loadChatCats(){
   return api('POST','rpc/chat_categories',{},{Prefer:'return=representation'}).then(function(r){
@@ -2304,16 +2351,13 @@ function loadChatCats(){
   }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e)});
 }
 function buildCmd(txt,room){
-  if(SC.qm==='q'){
-    var item=($('qi').value||'').trim(),k=akey(item),cl=catChoices(),qc=null;
-    for(var j=0;j<cl.length;j++){if(akey(cl[j])===k){qc=cl[j];break}}
-    if(qc){
-      var cs=accCands(room),sel=qAccSel(room),ac=null;
-      cs.forEach(function(c){if(c.name===sel)ac=c});
-      if(!ac&&cs.length===1)ac=cs[0];
-      var amt=parseFloat($('qa').value);
-      if(ac)return{ok:true,type:(ME.role==='owner'&&SC.qtype==='exp')?'exp':'inc',force:false,amount:amt>0?amt:null,time:'',date:'',category:qc,name:qc,accId:ac.id,accName:ac.name};
-    }
+  var pk=SC.qsel;
+  if(SC.qm==='q'&&pk&&akey($('qi').value)===akey(pk.name)){
+    var cs=accCands(room),sel=qAccSel(room),ac=null;
+    cs.forEach(function(c){if(c.name===sel)ac=c});
+    if(!ac&&cs.length===1)ac=cs[0];
+    var amt=parseFloat($('qa').value);
+    if(ac)return{ok:true,type:pk.type,force:false,amount:amt>0?amt:null,time:'',date:'',category:pk.cat||'',name:pk.name,accId:ac.id,accName:ac.name};
   }
   return parseCmd(txt,room);
 }
@@ -2393,9 +2437,10 @@ function drawQuick(){
   $('qbox').style.display=SC.qm==='q'?'block':'none';$('fbox').style.display=SC.qm==='f'?'block':'none';
   if(SC.qm!=='q')return;
   $('qtype').innerHTML=own?'<div class="seg qseg"><button type="button" class="'+(SC.qtype==='inc'?'on inc':'')+'" onclick="SC.qtype=\'inc\';drawQuick()">รายรับ</button><button type="button" class="'+(SC.qtype==='exp'?'on exp':'')+'" onclick="SC.qtype=\'exp\';drawQuick()">รายจ่าย</button></div>':'';
-  SC.qlist=catChoices();SC.qalias=[];
-  var cur=akey($('qi')?$('qi').value:'');
-  $('qchips').innerHTML=SC.qlist.length?SC.qlist.map(function(c,i){return '<button type="button" class="qc'+(akey(c)===cur?' on':'')+'" onclick="qPick('+i+')">'+esc(c)+'</button>'}).join(''):'<small style="color:var(--mute)">ยังไม่มีหมวดหมู่ในระบบ</small>';
+  var qt=own?SC.qtype:'inc',qiv=$('qi');
+  if(SC.qsel&&(SC.qsel.type!==qt||!qiv||akey(qiv.value)!==akey(SC.qsel.name)))SC.qsel=null;
+  var pk=SC.qsel;
+  $('qpick').innerHTML=pk?'<div class="qpt"><small>'+esc(pk.cat||'')+'</small><b>'+esc(pk.name)+'</b></div><span>เปลี่ยน</span>':'<div class="qpt"><b>เลือกรายการ</b></div><span>กดเพื่อเลือก</span>';
   var cs=accCands(room),sel=qAccSel(room);
   $('qacc').innerHTML=cs.length>1?cs.map(function(c,i){return '<button type="button" class="qc'+(c.name===sel?' on':'')+'" onclick="qAccPick('+i+')">'+esc(c.name)+'</button>'}).join(''):'';
 }
@@ -2489,7 +2534,7 @@ function staffSend(){
   }
   step.then(function(){return postMsg(room,'staff',txt,slip&&slip.path)})
   .then(function(){
-    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}if(qitem)qAddRecent(room,qitem);SC.att=[];showAtt();drawQuick();setStat('',room);
+    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}SC.qsel=null;if(qitem)qAddRecent(room,qitem);SC.att=[];showAtt();drawQuick();setStat('',room);
     pollRoom(room);
     return handleMsg(room,cmd,slip);
   })
@@ -2719,7 +2764,7 @@ function chatInner(){
   '<div class="scmp"><div id="sstat" class="sstat"></div><div id="spend" class="spend"></div>'+
   '<div class="sslot" id="satt"></div>'+
   '<div class="qmode" id="qmode"></div>'+
-  '<div class="srow"><div style="flex:1;min-width:0"><div id="qbox"><div id="qtype"></div><div class="qchips" id="qchips"></div><div class="qrow2"><input id="qi" autocomplete="off" placeholder="ชื่อรายการ เช่น Netflix 1 วัน" onkeydown="qKey(event)"><input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ยอด (ว่าง=ตามสลิป)" onkeydown="qKey(event)"></div><div class="qchips" id="qacc"></div></div><div id="fbox" style="display:none"><textarea id="sx" rows="2" placeholder="พิมพ์ เช่น รับยอด 10 บาทค่า Netflix 1 วัน" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();staffSend()}"></textarea></div></div><button class="btn" id="ssend" onclick="staffSend()">ส่ง</button></div></div>';
+  '<div class="srow"><div style="flex:1;min-width:0"><div id="qbox"><div id="qtype"></div><button type="button" class="qpick" id="qpick" onclick="qOpen()"></button><input id="qi" type="hidden"><div class="qrow2"><input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ยอด (ว่าง=ตามสลิป)" onkeydown="qKey(event)"></div><div class="qchips" id="qacc"></div></div><div id="fbox" style="display:none"><textarea id="sx" rows="2" placeholder="พิมพ์ เช่น รับยอด 10 บาทค่า Netflix 1 วัน" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();staffSend()}"></textarea></div></div><button class="btn" id="ssend" onclick="staffSend()">ส่ง</button></div></div>';
 }
 
 function cardHTML(c){
