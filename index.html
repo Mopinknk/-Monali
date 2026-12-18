@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ระบบบันทึกรายรับ-รายจ่าย</title>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#fbfcff;--card:#fff;--line:#eef0f7;--text:#4a3f44;--mute:#9a8c92;--dark:#3b2f35;--rose:#d9617f;--rose2:#c24d6c;--soft:#e6f3ff;--inc:#2f86c6;--exp:#d9567a}
@@ -268,6 +268,88 @@ body.staff .side,body.staff .top,body.staff .bnav,body.staff main{display:none!i
 
 body.staff .ov{z-index:300}body.staff #toast{z-index:310}
 .qdt{display:flex;gap:8px;margin:6px 0}.qdt>div{flex:1;min-width:0}.qdt label{display:block;font-size:11.5px;color:var(--mute);margin:0 0 3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qdt input{width:100%;min-width:0}
+
+/* ===== ธีมน่ารักดุ๊กดิ๊ก (ห้องแชทบันทึกยอด) ===== */
+#staffApp,.ochat{--pu:#8b63b6;--pu2:#6c4896;--pul:#e9e3f4;--ink:#2b2338;--mt:#8d849b;--ln:#e3dcef;font-family:'Prompt','Sarabun',sans-serif;color:var(--ink);background:#fbfaff}
+.ochat{border:0;border-radius:30px;box-shadow:0 10px 34px rgba(120,90,170,.16)}
+#staffApp .sh{background:var(--pul);padding-bottom:6px}
+#staffApp .sh small{color:var(--mt)}
+.chh{display:flex;align-items:center;gap:10px;background:var(--pul);padding:12px 16px}
+.chh b{font-size:19px;font-weight:600;color:#4a3a63}
+.chh .hq{width:30px;height:30px;border-radius:50%;border:2px solid #a69bb9;color:#a69bb9;background:none;font:inherit;font-weight:600;font-size:15px;line-height:1;cursor:pointer;padding:0}
+.chh .chm{margin-left:auto;padding:10px 22px;font-size:20px}
+.mas{flex:none;filter:drop-shadow(0 3px 4px rgba(150,90,40,.28))}
+#staffApp .btn,.ochat .btn,.qsheet .btn{background:var(--pu);color:#fff;border:0;border-radius:18px;box-shadow:0 5px 0 var(--pu2);font-family:inherit;font-weight:600;transition:transform .08s,box-shadow .08s;cursor:pointer}
+#staffApp .btn:active,.ochat .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--pu2)}
+#staffApp .btn.o,.ochat .btn.o{background:#fff;color:var(--ink);box-shadow:0 5px 0 #ddd5ea}
+#staffApp .btn.d,.ochat .btn.d{background:#e07a8f;box-shadow:0 5px 0 #b95a70}
+#staffApp .btn.s,.ochat .btn.s{padding:8px 16px;font-size:14px}
+#staffApp .btn[disabled],.ochat .btn[disabled]{opacity:.55}
+#staffApp .stabs button,.ochat .stabs button{border:2px solid var(--ln);background:#fff;color:var(--pu2);border-radius:99px;font-family:inherit;font-weight:500}
+#staffApp .stabs button.on,.ochat .stabs button.on{background:var(--pu);border-color:var(--pu);color:#fff}
+#staffApp .rbanner,.ochat .rbanner{background:#efe9f8;color:var(--pu2);border-radius:16px}
+.hpop{margin:0 16px 8px;background:#fff;border-radius:20px;padding:10px 16px;font-size:14px;box-shadow:0 4px 16px rgba(120,90,170,.14);max-height:40vh;overflow:auto}
+#staffApp .smsgs,.ochat .smsgs{background:linear-gradient(#fff,#faf7ff);padding:10px 16px 14px;scroll-behavior:smooth}
+.mb{border-radius:22px;box-shadow:0 3px 12px rgba(120,90,170,.10)}
+.mb.me{background:var(--pu);color:#fff}.mb.me .mn,.mb.me .mtm{color:#e6dcf5}
+.mb.bot.card .mtm{padding-right:6px}
+.botrow{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--mt);margin:6px 0 4px;font-size:15px}
+.oc{border-radius:26px;box-shadow:0 6px 22px rgba(120,90,170,.14)}
+.och{background:linear-gradient(135deg,#a37cd0,#8b63b6)}
+.ccard .cch,.ocbal{color:#4f8f6e}
+.scmp{background:#fff;border-top:1px solid var(--ln);padding:8px 14px calc(12px + env(safe-area-inset-bottom))}
+.sstat{color:var(--pu2)}
+#staffApp .sslot:not(.has),.ochat .sslot:not(.has){display:none}
+#staffApp .sslot.has,.ochat .sslot.has{border-color:#cdbfe3;background:#f6f2fb}
+#qmode,.qhide{display:none!important}
+.cbar{display:flex;align-items:center;gap:8px}
+.cbar .ib{border:0;background:none;color:var(--pu);width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.cbar .ib svg{width:30px;height:30px}
+.cbar .cin{flex:1;min-width:0}
+.cbar textarea{width:100%;border:0;border-bottom:2px solid var(--ln);background:none;border-radius:0;padding:10px 4px;font:inherit;font-size:16px;min-height:44px;max-height:96px;resize:none;outline:none;color:var(--ink)}
+.cbar textarea:focus{border-bottom-color:var(--pu)}
+.cbar .sendb{width:58px;height:50px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
+.fcard{background:#fff;border-radius:30px;padding:20px 20px 18px;box-shadow:0 6px 26px rgba(120,90,170,.13);margin:0 0 12px;max-width:560px}
+.fhd{display:flex;gap:14px;align-items:center}
+.fic{width:56px;height:56px;border-radius:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.fty{color:var(--mt);font-size:16px;line-height:1.2}
+.fam{font-size:30px;font-weight:600;line-height:1.15;color:var(--ink)}
+.fl{display:block;color:var(--mt);font-size:16px;margin:20px 0 8px}
+.fdate{position:relative;border:2px solid var(--ln);border-radius:18px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:500;font-size:18px;color:var(--ink)}
+.fdate svg{color:var(--mt)}
+.fdate input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fseg{display:flex;background:#efecf5;border-radius:24px;padding:6px;gap:4px}
+.fseg button{flex:1;border:0;background:none;border-radius:19px;padding:12px 6px;font:inherit;font-size:18px;font-weight:600;color:var(--mt);display:flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
+.fseg button.on{background:#fff;color:var(--pu2);box-shadow:0 4px 0 #ddd5ea}
+.fseg button.dis{opacity:.45}
+.fin{width:100%;border:0;border-bottom:2px solid #cfc4e0;background:none;font:inherit;font-size:24px;font-weight:500;padding:10px 6px;outline:none;border-radius:0;color:var(--ink)}
+.fin:focus{border-bottom-color:var(--pu)}
+.fin.nm{font-size:22px;text-transform:none}
+.fsel{position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:#fff;border-radius:22px;padding:13px 16px;box-shadow:0 5px 0 #e0d9ec,0 0 0 1.5px #f0ecf7;font:inherit;color:var(--ink);cursor:pointer}
+.fsel .ft{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.fsel b{font-size:20px;font-weight:600;display:block;line-height:1.25}
+.fsel small{display:block;color:var(--mt);font-size:16px;line-height:1.2}
+.fsel .ch{margin-left:auto;color:var(--mt);display:flex}
+.fsel select{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.fsum{background:#f6f4fb;border-radius:26px;padding:4px 22px;margin-top:22px}
+.fsr{display:flex;justify-content:space-between;align-items:center;padding:17px 0;border-bottom:2px solid #e8e3f1;font-size:19px;color:var(--mt)}
+.fsr:last-child{border-bottom:0}
+.fsr b{color:var(--ink);font-weight:600}.fsr b.ge{color:var(--pu)}.fsr b.gi{color:#3f8f66}
+.fwarn{display:none;margin-top:14px;background:#fff6e0;color:#8a6200;border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.5}
+.fsec{border-top:2px dashed #e1daef;margin-top:26px;padding-top:6px}
+.fsh{display:flex;justify-content:space-between;align-items:center;color:var(--mt);font-size:16px;font-weight:500}
+.fsh .frm{border:0;background:#f1edf7;color:var(--mt);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fadd{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:22px;border:2px dashed #cbc3da;background:#f3f1f8;color:var(--mt);border-radius:20px;padding:17px;font:inherit;font-size:19px;font-weight:500;cursor:pointer}
+.fact{display:flex;gap:14px;margin-top:22px}
+.fact .btn{padding:17px 10px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px}
+.fact .fcc{flex:1}.fact .fcf{flex:1.5}
+.qsb{border-radius:30px 30px 0 0}
+.qsh button{color:var(--pu)}.qr.alt{color:var(--pu2)}.qr:active{background:#f1ebf9}
+@media(max-width:420px){.fam{font-size:27px}.fcard{padding:18px 16px 16px}}
+#staffApp .rbanner,.ochat .rbanner{display:none}
+#staffApp .sh{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:0}
+.chh{padding:8px 16px}.chh .chm{padding:8px 20px;font-size:18px}
+#staffApp .stabs,.ochat .stabs{padding-top:10px}
 </style>
 </head>
 <body>
@@ -2115,7 +2197,7 @@ function rBnk(){
 var ME={role:'',id:'',name:''};
 var ROOMS={web:{t:'บันทึกยอดเว็บ',ch:'web'},chat:{t:'บันทึกยอดแชท',ch:'chat'}};
 var WAIT_MS=180000;
-var SC={room:'web',msgs:{web:[],chat:[]},sig:{web:'',chat:''},aliases:[],pt:null,tk:null,busy:false,att:[],dr:{},qm:(function(){try{return localStorage.getItem('ie_qm')==='f'?'f':'q'}catch(e){return 'q'}})(),qtype:'inc',qacc:{web:'',chat:''},qlist:[],qalias:[],pend:{web:null,chat:null},pimg:{web:null,chat:null},local:{},stat:'',loaded:false,aerr:''};
+var SC={room:'web',msgs:{web:[],chat:[]},sig:{web:'',chat:''},aliases:[],pt:null,tk:null,busy:false,att:[],dr:{},qm:'f',forms:{web:null,chat:null},fi:null,qtype:'inc',qacc:{web:'',chat:''},qlist:[],qalias:[],pend:{web:null,chat:null},pimg:{web:null,chat:null},local:{},stat:'',loaded:false,aerr:''};
 var UNITS=['วัน','เดือน','ปี','สัปดาห์','อาทิตย์','ชม.','ชั่วโมง','คืน','ครั้ง','ชิ้น','เครื่อง','จอ','โปรไฟล์','ไอดี','id','user','คน','ล็อต'];
 var FILLW=['เวลา','วันที่','บัญชี','น.','น','ที่'];
 function escRe(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -2289,7 +2371,7 @@ function startStaff(){
   document.body.classList.add('staff');
   $('login').style.display='none';
   var el=$('staffApp');el.style.display='flex';
-  SC.oday='';SC.room='web';SC.msgs={web:[],chat:[]};SC.sig={web:'',chat:''};SC.pend={web:null,chat:null};SC.pimg={web:null,chat:null};SC.att=[];SC.dr={};SC.busy=false;SC.stat='';
+  SC.oday='';SC.room='web';SC.msgs={web:[],chat:[]};SC.sig={web:'',chat:''};SC.pend={web:null,chat:null};SC.pimg={web:null,chat:null};SC.att=[];SC.dr={};SC.busy=false;SC.stat='';SC.forms={web:null,chat:null};SC.fi=null;
   drawShell();
   loadAliases().then(function(){drawHint()});
   pollRoom('web');pollRoom('chat');loadChatCats();rtStart();
@@ -2327,7 +2409,7 @@ function qSheet(){
   document.body.appendChild(el);return el;
 }
 function qOpen(){SC.qg=catGroups();SC.qstep=-1;qSheet().className='qsheet on';qRender()}
-function qClose(){var el=$('qsheet');if(el)el.className='qsheet'}
+function qClose(){SC.fi=null;var el=$('qsheet');if(el)el.className='qsheet'}
 function qBack(){SC.qstep=-1;qRender()}
 function qRender(){
   var g=SC.qg||[],l=$('qsl'),t=$('qst'),b=$('qsback');
@@ -2350,6 +2432,7 @@ function qCat(i){var y=SC.qg[i];if(!y)return;if(!y.items.length){qItem(i,-1);ret
 function qItem(i,j){
   var y=SC.qg[i];if(!y)return;
   var name=j<0?(y.cat||y.label):y.items[j];
+  if(SC.fi!=null){var ff=(SC.forms[SC.room]||[])[SC.fi];SC.fi=null;if(ff){ff.cat=y.cat||'';if(j>=0||!ff.name)ff.name=name;qClose();drawForm(true);return}}
   SC.qsel={cat:y.cat,name:name,type:ME.role==='owner'?SC.qtype:'inc'};
   $('qi').value=name;qClose();drawQuick();
 }
@@ -2405,7 +2488,7 @@ function scanKey(att){return (att||[]).map(function(f){return f.name+':'+f.size+
 function scanPres(att){var sc=SC.scan;if(sc&&sc.pres&&sc.key===scanKey(att))return sc.pres;return Promise.all(att.map(prepSlip))}
 function scanAtt(){
   var att=SC.att||[];
-  if(!att.length){SC.scan=null;return}
+  if(!att.length){SC.scan=null;fDrop();return}
   var key=scanKey(att);
   if(SC.scan&&SC.scan.key===key)return;
   var sc={key:key,res:null,smalls:[],auto:(SC.scan&&SC.scan.auto)||{qa:'',qd:'',qt:''}};
@@ -2419,12 +2502,12 @@ function scanAtt(){
 function applyScan(sc){
   setStat('',SC.room);
   var p=sc.res&&sc.res.p;
-  if(!p){toast('อ่านสลิปไม่สำเร็จ กรุณากรอกยอดเอง');return}
+  if(!p){fFromScan(sc,null);toast('อ่านสลิปไม่สำเร็จ กรุณากรอกยอดในฟอร์มเอง');return}
   function put(id,v,k){var el=$(id);if(!el||!v)return;if(!el.value||el.value===sc.auto[k]){el.value=v;sc.auto[k]=v}}
   put('qa',p.amount?String(p.amount):'','qa');
   put('qd',(/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')&&p.date<=bkToday())?p.date:'','qd');
   put('qt',/^\d{2}:\d{2}$/.test(p.time||'')?p.time:'','qt');
-  toast(p.amount?'อ่านสลิปแล้ว ตรวจยอด วันที่ เวลา ก่อนกดส่ง':'อ่านยอดจากสลิปไม่ได้ กรุณากรอกยอดเอง');
+  fFromScan(sc,p);toast(p.amount?'อ่านสลิปแล้ว ตรวจข้อมูลในฟอร์มแล้วกดยืนยัน':'อ่านยอดจากสลิปไม่ได้ กรุณากรอกยอดในฟอร์มเอง');
 }
 function rvDone(ok){var el=$('rvsheet');if(el)el.parentNode.removeChild(el);var f=SC.rvRes;SC.rvRes=null;if(f)f(!!ok)}
 function reviewSend(room,cmd,att){
@@ -2473,7 +2556,7 @@ function drawHint(){
   var own=ME.role==='owner';
   var ex=exampleFor(SC.room),cs=accCands(SC.room);
   var ban=$('rbanner');if(ban)ban.innerHTML='ห้องที่เปิดอยู่: <b>'+ROOMS[SC.room].t+'</b> · ใช้ได้เฉพาะบัญชีช่องทาง'+(SC.room==='web'?'เว็บไซต์':'แชท');
-  var ph=$('sx');if(ph)ph.placeholder='พิมพ์ เช่น '+ex.full;
+  var ph=$('sx');if(ph)ph.placeholder='พิมพ์ข้อความ...';
   if(b)b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
   '<p><b>พิมพ์เหมือนแชทในไลน์ได้เลย</b> ขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' ตามด้วยยอด ชื่อรายการ และบัญชี ลำดับคำไม่ตายตัว</p>'+
   '<p><b>ตัวอย่างห้อง'+(SC.room==='web'?'เว็บไซต์':'แชท')+'</b><br>'+esc(ex.full)+'<br>'+esc(ex.short)+' (ไม่ใส่ยอด = ใช้ยอดจากสลิป)</p>'+
@@ -2532,20 +2615,21 @@ function noEmo(t){return String(t==null?'':t).replace(/[\u2600-\u27BF\uFE0F\u200
 function bubble(m){
   var me=m.sender_id===ME.id&&m.role==='staff',card=msgCard(m),tm=m.created_at?bkHM(new Date(m.created_at)):'';
   if(m.role==='bot'){
-    if(card)return '<div class="mb bot card"><div class="mn">ผู้ช่วย</div>'+cardHTML(card)+'<div class="mtm">'+tm+'</div></div>';
+    if(card)return '<div class="mb bot card">'+botRow()+''+cardHTML(card)+'<div class="mtm">'+tm+'</div></div>';
     var raw=String(m.body||'');
     if(/^\s*[\u2713\u2714]|^\s*\uD83D\uDCB0/.test(raw))return '';
     var tx=noEmo(raw);if(!tx)return '';
-    return '<div class="mb bot card"><div class="mn">ผู้ช่วย</div><div class="oc"><div class="och"><span>แจ้งเตือน</span><span class="ocd">'+tm+' น.</span></div><div class="ocb"><div style="white-space:pre-wrap;font-size:14px">'+esc(tx)+'</div></div></div><div class="mtm">'+tm+'</div></div>';
+    return '<div class="mb bot card">'+botRow()+'<div class="oc"><div class="och"><span>แจ้งเตือน</span><span class="ocd">'+tm+' น.</span></div><div class="ocb"><div style="white-space:pre-wrap;font-size:14px">'+esc(tx)+'</div></div></div><div class="mtm">'+tm+'</div></div>';
   }
   var il=imgList(m.image),img=il.length?'<div class="ims">'+il.map(function(k){return SC.local[k]?'<img src="'+SC.local[k]+'" onclick="viewChatImg(\''+esc(k)+'\')">':'<button class="btn o s" type="button" onclick="viewChatImg(\''+esc(k)+'\')">ดูสลิป</button>'}).join('')+'</div>':'';
   return '<div class="mb'+(me?' me':'')+'"><div class="mn">'+(me?'คุณ':esc(m.sender_name||'พนักงาน'))+'</div>'+img+(m.body?'<div class="mt">'+esc(m.body)+'</div>':'')+'<div class="mtm">'+tm+'</div></div>';
 }
 function drawChat(force){
-  var el=$('smsgs');if(!el)return;
-  var L=SC.msgs[SC.room]||[],near=el.scrollHeight-el.scrollTop-el.clientHeight<90;
-  el.innerHTML=L.length?L.map(bubble).join(''):'<div class="empty">ยังไม่มีข้อความของวันนี้ในห้องนี้</div>';
-  if(force||near)el.scrollTop=el.scrollHeight;
+  var el=$('smsgs'),wr=$('swrap');if(!el||!wr)return;
+  var L=SC.msgs[SC.room]||[],near=wr.scrollHeight-wr.scrollTop-wr.clientHeight<90;
+  el.innerHTML=L.length?L.map(bubble).join(''):'<div class="empty">ยังไม่มีข้อความของวันนี้ในห้องนี้ ลองแนบรูปสลิปดูนะ</div>';
+  drawForm();
+  if(force||near)wr.scrollTop=wr.scrollHeight;
 }
 function pollRoom(room){
   if(!ME.role)return Promise.resolve();
@@ -2588,11 +2672,12 @@ function postMsg(room,role,body,image,toUser,card){
   var row={room:room,role:role,sender_id:role==='staff'?ME.id:null,sender_name:role==='bot'?'ผู้ช่วย':ME.name,body:card?'CARD:'+JSON.stringify(card):(body||''),image:image||null,to_user:toUser||null};
   return api('POST','chat_messages',row).then(function(){return pollRoom(room)});
 }
-function botPriv(room,text){return postMsg(room,'bot',text,null,null)}
+function botPriv(room,text){FHOLD=true;return postMsg(room,'bot',text,null,null)}
 function staffSend(){
   if(SC.busy)return;
   var room=SC.room,txt=curText(room),att=SC.att.slice(),qitem=SC.qm==='q'?($('qi').value||'').trim():'';
   if(!txt&&!att.length)return;
+  if(!txt&&SC.forms[room]&&SC.forms[room].length){toast('กรอกข้อมูลในฟอร์มแล้วกด “ยืนยัน” ได้เลย');fScroll();return}
   if(SC.qm==='q'&&txt&&!qAccSel(room)&&accCands(room).length>1){toast('เลือกบัญชีก่อนส่ง');return}
   setBusy(true);
   var cmd=null,slip=null;
@@ -2609,7 +2694,7 @@ function staffSend(){
   }
   step.then(function(){return postMsg(room,'staff',txt,slip&&slip.path)})
   .then(function(){
-    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}if($('qd'))$('qd').value='';if($('qt'))$('qt').value='';SC.qsel=null;if(qitem)qAddRecent(room,qitem);SC.att=[];SC.scan=null;showAtt();drawQuick();setStat('',room);
+    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}if($('qd'))$('qd').value='';if($('qt'))$('qt').value='';SC.qsel=null;if(qitem)qAddRecent(room,qitem);SC.att=[];SC.scan=null;SC.forms[room]=null;drawForm(true);showAtt();drawQuick();setStat('',room);
     pollRoom(room);
     return handleMsg(room,cmd,slip);
   })
@@ -2671,6 +2756,208 @@ function recordNow(room,cmd,slip){
   });
 }
 function pendTick(){var sp=$('spend');if(sp)sp.textContent=''}
+
+/* ========== ธีมน่ารัก: ไอคอน มาสคอต และฟอร์มกรอกรายการหลังสแกนสลิป ========== */
+var FHOLD=false;
+var FPAL=['#d38fa6','#7aa7d9','#e0a55a','#7fbf9a','#b79ae0','#e08f8f'];
+var FMON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+var FIC={
+  bag:'<path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 11a3 3 0 0 0 6 0"/>',
+  coin:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.6 10.2h3.6a1.6 1.6 0 0 1 0 3.2H9.9"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.6"/>',
+  img:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.6"/><path d="M4.5 17l5-5 4 4 2.5-2.5 3.5 3.5"/>',
+  send:'<path d="M4 12 20 4l-6 16-3-7-7-1Z"/><path d="M11 13l9-9"/>',
+  chev:'<path d="M6 9l6 6 6-6"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  'in':'<path d="M12 4v9M8 9.5l4 4 4-4M5 19h14"/>',
+  out:'<path d="M12 14V5M8 8.5l4-4 4 4M5 19h14"/>'
+};
+function ic(n,s){s=s||24;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(FIC[n]||'')+'</svg>'}
+function mascot(s){
+  return '<svg class="mas" viewBox="0 0 100 100" width="'+s+'" height="'+s+'" aria-hidden="true">'+
+  '<ellipse cx="10" cy="56" rx="7" ry="13" fill="#e8873a"/><ellipse cx="90" cy="56" rx="7" ry="13" fill="#e8873a"/>'+
+  '<rect x="36" y="8" width="28" height="13" rx="6.5" fill="#d9772b"/>'+
+  '<rect x="14" y="17" width="72" height="68" rx="28" fill="#f4a35a" stroke="#e8873a" stroke-width="3"/>'+
+  '<ellipse cx="32" cy="26" rx="12" ry="4.5" fill="#fbd6ac" opacity=".85"/>'+
+  '<rect x="24" y="34" width="52" height="38" rx="17" fill="#3a2b29"/>'+
+  '<ellipse cx="39" cy="51" rx="4.2" ry="5" fill="#fff"/><ellipse cx="61" cy="51" rx="4.2" ry="5" fill="#fff"/>'+
+  '<path d="M44 61q6 5 12 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'+
+  '<circle cx="31" cy="60" r="3.2" fill="#e7899d" opacity=".75"/><circle cx="69" cy="60" r="3.2" fill="#e7899d" opacity=".75"/>'+
+  '<circle cx="50" cy="79" r="2.2" fill="#fff" opacity=".85"/></svg>';
+}
+function botRow(){return '<div class="botrow">'+mascot(34)+'<span>ผู้ช่วย</span></div>'}
+function fPal(s){var h=0;s=String(s||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return FPAL[h%FPAL.length]}
+function fDate(s){if(!s)return '-';var p=s.split('-');return (+p[2])+' '+FMON[(+p[1])-1]+' '+String(+p[0]+543).slice(2)}
+function fAmt(v){var n=parseFloat(v);if(!(n>=0))n=0;return '฿'+n.toLocaleString('th-TH',{maximumFractionDigits:2})}
+function fBal(id){if(ME.role!=='owner'||!id)return null;try{return balAsOf(id,'9999-12-31')}catch(e){return null}}
+function fScroll(){setTimeout(function(){var f=$('fform');if(f&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'})},40)}
+function fHelp(){var p=$('hpop');if(p)p.style.display=p.style.display==='none'?'block':'none'}
+function staffCam(){var i=$('sfile2');if(i){i.value='';i.click()}}
+
+function fNew(room,o){
+  o=o||{};
+  var cs=accCands(room),sel=qAccSel(room),ac=null;
+  cs.forEach(function(c){if(c.name===sel)ac=c});
+  if(!ac&&ME.role==='owner'&&typeof lastAcc!=='undefined')cs.forEach(function(c){if(c.id===lastAcc)ac=c});
+  if(!ac&&cs.length===1)ac=cs[0];
+  return{id:uid(),type:o.type||(ME.role==='owner'?SC.qtype:'inc'),amt:o.amt||'',date:o.date||bkToday(),time:o.time||'',name:o.name||'',cat:o.cat||'',
+    accId:ac?ac.id:'',accName:ac?ac.name:'',slip:!!o.slip,key:o.key||'',seen:o.seen||[],sDate:o.sDate||''};
+}
+function fFromScan(sc,p){
+  var room=SC.room,old=SC.forms[room];
+  if(old&&old.length&&old[0].slip&&old[0].key===sc.key)return;
+  var td=bkToday(),own=ME.role==='owner',type='inc';
+  try{if(own&&!(p&&isIncRecv(p)))type='exp'}catch(e){if(own)type='exp'}
+  var pd=(p&&/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')&&p.date<=td)?p.date:td;
+  SC.forms[room]=[fNew(room,{type:type,amt:(p&&p.amount)?p.amount:'',date:pd,time:(p&&/^\d{2}:\d{2}$/.test(p.time||''))?p.time:'',name:(p&&p.memo)?p.memo:'',slip:true,key:sc.key,
+    seen:p?[p.amount].concat(p.alts||[]).filter(Boolean):[],sDate:(p&&p.date)||''})];
+  drawForm(true);fScroll();
+}
+function fDrop(){var r=SC.room,fs=SC.forms[r];if(fs&&fs[0]&&fs[0].slip){SC.forms[r]=null;drawForm(true)}}
+function fOpenBlank(){
+  var r=SC.room,fs=SC.forms[r];
+  if(!(fs&&fs.length))SC.forms[r]=[fNew(r,{})];
+  drawForm(true);fScroll();
+}
+function fAdd(){
+  var r=SC.room,fs=SC.forms[r];if(!fs||!fs.length)return;
+  var p=fs[fs.length-1],n=fNew(r,{type:p.type,date:p.date});
+  if(p.accId){n.accId=p.accId;n.accName=p.accName}
+  fs.push(n);drawForm(true);
+  setTimeout(function(){var el=$('fform');var w=$('swrap');if(w&&el)w.scrollTop=w.scrollHeight},40);
+}
+function fDel(i){var r=SC.room,fs=SC.forms[r];if(!fs)return;fs.splice(i,1);if(!fs.length)SC.forms[r]=null;drawForm(true)}
+function fCancel(){
+  if(SC.busy)return;
+  SC.forms[SC.room]=null;SC.att=[];SC.scan=null;showAtt();setStat('',SC.room);drawForm(true);
+}
+function fTy(i,inc){
+  var f=(SC.forms[SC.room]||[])[i];if(!f)return;
+  if(!inc&&ME.role!=='owner'){toast('พนักงานบันทึกได้เฉพาะรายรับ');return}
+  f.type=inc?'inc':'exp';f.cat='';if(ME.role==='owner')SC.qtype=f.type;drawForm(true);
+}
+function fAmtIn(i,v){var f=(SC.forms[SC.room]||[])[i];if(!f)return;f.amt=v;fSum()}
+function fNameIn(i,v){var f=(SC.forms[SC.room]||[])[i];if(f)f.name=v}
+function fDateIn(i,v){var f=(SC.forms[SC.room]||[])[i];if(!f||!v)return;f.date=v;var s=$('fdt_'+i);if(s)s.textContent=fDate(v);fSum()}
+function fAcc(i,v){
+  var f=(SC.forms[SC.room]||[])[i];if(!f)return;
+  var c=accCands(SC.room).filter(function(x){return x.id===v})[0];
+  f.accId=v;f.accName=c?c.name:'';
+  if(c){SC.qacc[SC.room]=c.name;lsSet('ie_qacc_'+SC.room,c.name)}
+  drawForm(true);
+}
+function fCat(i){
+  var f=(SC.forms[SC.room]||[])[i];if(!f)return;
+  SC.fi=i;if(ME.role==='owner')SC.qtype=f.type;qOpen();
+}
+function fSum(){
+  var fs=SC.forms[SC.room];if(!fs)return;
+  var run={},own=ME.role==='owner';
+  fs.forEach(function(f,i){
+    var amt=parseFloat(f.amt)||0,inc=f.type==='inc',el;
+    if((el=$('fam_'+i)))el.textContent=fAmt(amt);
+    var msgs=[];
+    if(f.slip&&f.seen&&f.seen.length&&amt>0&&!f.seen.some(function(v){return Math.abs(v-amt)<0.005}))msgs.push('ยอดที่กรอกไม่ตรงกับสลิป (สลิปอ่านได้ ฿'+money(f.seen[0])+') ถ้าแน่ใจว่าถูกต้อง กดยืนยันได้เลย');
+    if(f.slip&&f.sDate&&f.sDate!==f.date)msgs.push('วันที่ในสลิปคือ '+dth(f.sDate));
+    if((el=$('fw_'+i))){el.innerHTML=msgs.map(esc).join('<br>');el.style.display=msgs.length?'block':'none'}
+    if(own&&f.accId){
+      var b=(f.accId in run)?run[f.accId]:fBal(f.accId);
+      if(b==null)return;
+      var r=Math.round((b+(inc?amt:-amt))*100)/100;run[f.accId]=r;
+      if((el=$('fb_'+i)))el.textContent=fAmt(b);
+      if((el=$('fd_'+i)))el.textContent=(inc?'+ ':'− ')+fAmt(amt);
+      if((el=$('fr_'+i)))el.textContent=(r<0?'−':'')+fAmt(Math.abs(r));
+    }
+  });
+}
+function fSecHTML(f,i,cs,own){
+  var inc=f.type==='inc',col=fPal(f.cat||(inc?'inc':'exp')),bal=own?fBal(f.accId):null;
+  var opts=cs.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===f.accId?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');
+  var h='';
+  if(i>0)h+='<div class="fsec"><div class="fsh"><span>รายการที่ '+(i+1)+'</span><button type="button" class="frm" onclick="fDel('+i+')" aria-label="ลบรายการ">'+ic('x',16)+'</button></div></div>';
+  h+='<div class="fhd"><div class="fic" style="background:'+col+'33;color:'+col+'">'+ic(inc?'coin':'bag',28)+'</div><div><div class="fty">'+(inc?'รายรับ':'รายจ่าย')+'</div><div class="fam" id="fam_'+i+'">'+fAmt(f.amt)+'</div></div></div>';
+  h+='<label class="fl">วันที่บันทึก</label><div class="fdate"><span id="fdt_'+i+'">'+fDate(f.date)+'</span>'+ic('cal',24)+'<input type="date" max="'+bkToday()+'" value="'+esc(f.date)+'" onchange="fDateIn('+i+',this.value)"></div>';
+  h+='<label class="fl">ประเภทรายการ</label><div class="fseg"><button type="button" class="'+(inc?'on':'')+'" onclick="fTy('+i+',1)">'+ic('in',20)+'รับ</button><button type="button" class="'+(!inc?'on':'')+(own?'':' dis')+'" onclick="fTy('+i+',0)">'+ic('out',20)+'จ่าย</button></div>';
+  h+='<label class="fl">ยอดเงิน</label><input class="fin" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(f.amt)+'" placeholder="0" oninput="fAmtIn('+i+',this.value)">';
+  h+='<label class="fl">รายละเอียด</label><input class="fin nm" type="text" value="'+esc(f.name)+'" placeholder="ชื่อรายการ" oninput="fNameIn('+i+',this.value)">';
+  h+='<label class="fl">หมวดหมู่</label><button type="button" class="fsel" onclick="fCat('+i+')"><span class="ft" style="background:'+col+'">'+ic(inc?'coin':'bag',24)+'</span><b>'+esc(f.cat||'เลือกหมวดหมู่')+'</b><span class="ch">'+ic('chev',24)+'</span></button>';
+  h+='<label class="fl">บันทึกที่กระเป๋า</label>';
+  if(!cs.length)h+='<div class="fwarn" style="display:block">ห้องนี้ยังไม่มีบัญชี กรุณาแจ้งเจ้าของระบบ</div>';
+  else h+='<div class="fsel"><span class="ft" style="background:#5e9a7a">'+ic('coin',24)+'</span><div><b>'+esc(f.accName||'เลือกกระเป๋า')+'</b>'+(bal!=null?'<small>'+fAmt(bal)+'</small>':'')+'</div>'+(cs.length>1?'<span class="ch">'+ic('chev',24)+'</span><select onchange="fAcc('+i+',this.value)"><option value="">เลือกกระเป๋า</option>'+opts+'</select>':'')+'</div>';
+  if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดปัจจุบัน</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดคงเหลือ</span><b id="fr_'+i+'"></b></div></div>';
+  h+='<div class="fwarn" id="fw_'+i+'"></div>';
+  return h;
+}
+function drawForm(force){
+  var el=$('fform');if(!el)return;
+  var fs=SC.forms[SC.room];
+  if(!fs||!fs.length){el.innerHTML='';return}
+  var a=document.activeElement;
+  if(!force&&a&&a!==document.body&&el.contains(a))return;
+  var own=ME.role==='owner',cs=accCands(SC.room);
+  var h=botRow()+'<div class="fcard">'+fs.map(function(f,i){return fSecHTML(f,i,cs,own)}).join('');
+  h+='<button type="button" class="fadd" onclick="fAdd()">'+ic('plus',22)+'เพิ่มรายการ</button>';
+  h+='<div class="fact"><button type="button" class="btn o fcc" onclick="fCancel()">ยกเลิก</button><button type="button" class="btn fcf" id="fcf" onclick="fConfirm()">'+ic('check',24)+'ยืนยัน</button></div></div>';
+  el.innerHTML=h;fSum();
+}
+function fBusyBtn(on){var b=$('fcf');if(b){b.disabled=!!on;b.style.opacity=on?.6:1}}
+function fConfirm(){
+  if(SC.busy)return;
+  var room=SC.room,fs=SC.forms[room];if(!fs||!fs.length)return;
+  var td=bkToday(),err='';
+  fs.forEach(function(f,i){
+    if(err)return;
+    var n=fs.length>1?'รายการที่ '+(i+1)+': ':'';
+    if(!(parseFloat(f.amt)>0))err=n+'กรุณาใส่ยอดเงิน';
+    else if(!String(f.name||'').trim())err=n+'กรุณาใส่รายละเอียด';
+    else if(!f.accId)err=n+'กรุณาเลือกกระเป๋า';
+    else if(!f.date||f.date>td)err=n+'วันที่ไม่ถูกต้อง';
+  });
+  if(err){toast(err,3200);return}
+  var att=fs[0].slip?SC.att.slice():[],slip=null,step=Promise.resolve();
+  setBusy(true);fBusyBtn(true);
+  if(att.length){
+    setStat('กำลังเตรียมรูปสลิป...',room);
+    step=scanPres(att).then(function(pres){
+      return Promise.all(pres.map(function(pre){return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){SC.local[path]=pre.small;return path})})).then(function(paths){
+        slip=mkSlip(paths,pres);
+        if(SC.scan&&SC.scan.key===scanKey(att)&&SC.scan.ocr)slip.ocrP=SC.scan.ocr;
+      });
+    });
+  }
+  step.then(function(){
+    var chain=Promise.resolve(),stop=false;
+    fs.slice().forEach(function(f){
+      chain=chain.then(function(){
+        if(stop)return;
+        var amt=parseFloat(f.amt),nm=String(f.name).trim();
+        var ac=accCands(room).filter(function(c){return c.id===f.accId})[0];
+        var cmd={ok:true,type:f.type,force:false,amount:amt,time:f.time||'',date:f.date,category:f.cat||'',name:nm,accId:f.accId,accName:ac?ac.name:f.accName};
+        var sl=(f.slip&&slip)?slip:null;
+        if(sl&&f.seen&&f.seen.length&&!f.seen.some(function(v){return Math.abs(v-amt)<0.005}))cmd.force=true;
+        var txt=(f.type==='inc'?'รับ':'จ่าย')+' '+amt+' บาท '+nm+' '+cmd.accName;
+        FHOLD=false;
+        return postMsg(room,'staff',txt,sl&&sl.path).then(function(){setStat('',room);return handleMsg(room,cmd,sl)}).then(function(){
+          if(FHOLD){stop=true;return}
+          SC.forms[room]=(SC.forms[room]||[]).filter(function(x){return x.id!==f.id});
+          if(f.slip){SC.att=[];SC.scan=null;showAtt();(SC.forms[room]||[]).forEach(function(x){x.slip=false})}
+        });
+      });
+    });
+    return chain;
+  }).catch(function(e){
+    if(e&&e.message==='NOAUTH')return;
+    console.error(e);setStat('',room);
+    toast('บันทึกไม่สำเร็จ: '+String((e&&e.message)||'').slice(0,120)+' (ข้อมูลในฟอร์มยังอยู่ ลองกดยืนยันอีกครั้ง)',5000);
+  }).then(function(){
+    setBusy(false);fBusyBtn(false);
+    if(SC.forms[room]&&!SC.forms[room].length)SC.forms[room]=null;
+    drawForm(true);pollRoom(room);pendTick();
+  });
+}
 
 /* ========== ฝั่งเจ้าของ: ดูห้องแชท ========== */
 var SV={room:'web',date:'',tab:'chat'};
@@ -2807,13 +3094,13 @@ function findAccIn(tokens,cands){
 }
 
 function chatInner(){
-  return '<div class="stabs" id="stabs"></div>'+
-  '<div class="rbanner" id="rbanner"></div><input id="sfile" type="file" accept="image/*" multiple style="display:none" onchange="staffPick(this)">'+
-  '<div class="smsgs" id="smsgs"></div>'+
-  '<div class="scmp"><div id="sstat" class="sstat"></div><div id="spend" class="spend"></div>'+
-  '<div class="sslot" id="satt"></div>'+
-  '<div class="qmode" id="qmode"></div>'+
-  '<div class="srow"><div style="flex:1;min-width:0"><div id="qbox"><div id="qtype"></div><button type="button" class="qpick" id="qpick" onclick="qOpen()"></button><input id="qi" type="hidden"><div class="qrow2"><input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ยอด (ว่าง=ตามสลิป)" onkeydown="qKey(event)"></div><div class="qdt"><div><label>วันที่ (ว่าง = ตามสลิป/วันที่ส่ง)</label><input id="qd" type="date"></div><div><label>เวลา (ว่าง = ตามสลิป/ตอนส่ง)</label><input id="qt" type="time"></div></div><div class="qchips" id="qacc"></div></div><div id="fbox" style="display:none"><textarea id="sx" rows="2" placeholder="พิมพ์ เช่น รับยอด 10 บาทค่า Netflix 1 วัน" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();staffSend()}"></textarea></div></div><button class="btn" id="ssend" onclick="staffSend()">ส่ง</button></div></div>';
+  return '<div class="chh">'+mascot(42)+'<b>ผู้ช่วย</b><button type="button" class="hq" onclick="fHelp()" aria-label="วิธีใช้">?</button><button type="button" class="btn chm" onclick="fOpenBlank()">กดเอง</button></div>'+
+  '<div class="stabs" id="stabs"></div>'+
+  '<div class="rbanner" id="rbanner"></div><div class="hpop" id="hpop" style="display:none"><div id="shintb"></div></div><input id="sfile" type="file" accept="image/*" multiple style="display:none" onchange="staffPick(this)"><input id="sfile2" type="file" accept="image/*" capture="environment" style="display:none" onchange="staffPick(this)">'+
+  '<div class="smsgs" id="swrap"><div id="smsgs"></div><div id="fform"></div></div>'+
+  '<div class="scmp"><div id="sstat" class="sstat"></div><div id="spend" class="spend"></div><div class="sslot" id="satt"></div><div class="qmode" id="qmode"></div>'+
+  '<div class="qhide"><div id="qbox"><div id="qtype"></div><button type="button" class="qpick" id="qpick" onclick="qOpen()"></button><input id="qi" type="hidden"><div class="qrow2"><input id="qa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="ยอด (ว่าง=ตามสลิป)" onkeydown="qKey(event)"></div><div class="qdt"><div><label>วันที่ (ว่าง = ตามสลิป/วันที่ส่ง)</label><input id="qd" type="date"></div><div><label>เวลา (ว่าง = ตามสลิป/ตอนส่ง)</label><input id="qt" type="time"></div></div><div class="qchips" id="qacc"></div></div></div>'+
+  '<div class="cbar"><button type="button" class="ib" onclick="staffCam()" aria-label="ถ่ายสลิป">'+ic('cam',30)+'</button><button type="button" class="ib" onclick="staffOpenFile()" aria-label="เลือกรูปสลิป">'+ic('img',30)+'</button><div class="cin"><div id="fbox"><textarea id="sx" rows="1" placeholder="พิมพ์ข้อความ..." onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();staffSend()}"></textarea></div></div><button type="button" class="btn sendb" id="ssend" onclick="staffSend()" aria-label="ส่ง">'+ic('send',26)+'</button></div></div>';
 }
 
 function cardHTML(c){
