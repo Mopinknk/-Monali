@@ -2330,7 +2330,13 @@ function qRender(){
   var g=SC.qg||[],l=$('qsl'),t=$('qst'),b=$('qsback');
   if(SC.qstep<0){
     t.textContent='เลือกหมวดหมู่';b.style.visibility='hidden';
-    l.innerHTML=g.length?g.map(function(y,i){return '<button type="button" class="qr" onclick="qCat('+i+')"><span>'+esc(y.label)+'</span><small>'+(y.items.length?y.items.length+' รายการ':'')+'</small><i>&rsaquo;</i></button>'}).join(''):'<div class="qe">ยังไม่มีหมวดหมู่ในระบบ</div>';
+    var wn='';
+    if(ME.role!=='owner'){
+      if(SC.catErr)wn='<div class="qe" style="color:#c0392b">โหลดรายการจากระบบไม่สำเร็จ: '+esc(SC.catErr)+'</div>';
+      else if(!SC.cats)wn='<div class="qe">กำลังโหลดรายการจากระบบ...</div>';
+      else if(SC.cats.prods===null)wn='<div class="qe" style="color:#c0392b">ฟังก์ชัน chat_categories ในฐานข้อมูลยังเป็นรุ่นเก่า (ไม่ส่งรายการสินค้ามา) ให้เจ้าของรัน SQL อัปเดตอีกครั้ง</div>';
+    }
+    l.innerHTML=wn+g.length?g.map(function(y,i){return '<button type="button" class="qr" onclick="qCat('+i+')"><span>'+esc(y.label)+'</span><small>'+(y.items.length?y.items.length+' รายการ':'')+'</small><i>&rsaquo;</i></button>'}).join(''):'<div class="qe">ยังไม่มีหมวดหมู่ในระบบ</div>';
   }else{
     var y=g[SC.qstep];t.textContent=y.label;b.style.visibility='visible';
     l.innerHTML='<button type="button" class="qr alt" onclick="qItem('+SC.qstep+',-1)"><span>ใช้ชื่อหมวดหมู่ ('+esc(y.label)+')</span></button>'+y.items.map(function(n,j){return '<button type="button" class="qr" onclick="qItem('+SC.qstep+','+j+')"><span>'+esc(n)+'</span></button>'}).join('');
@@ -2346,9 +2352,10 @@ function qItem(i,j){
 }
 function loadChatCats(){
   return api('POST','rpc/chat_categories',{},{Prefer:'return=representation'}).then(function(r){
-    if(r&&typeof r==='object'){SC.cats={inc:Array.isArray(r.inc)?r.inc:[],exp:Array.isArray(r.exp)?r.exp:[]}}
+    SC.catErr='';
+    if(r&&typeof r==='object'){SC.cats={inc:Array.isArray(r.inc)?r.inc:[],exp:Array.isArray(r.exp)?r.exp:[],prods:Array.isArray(r.prods)?r.prods:null}}
     drawQuick();
-  }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e)});
+  }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e);SC.catErr=String((e&&e.message)||'').slice(0,160);drawQuick()});
 }
 function buildCmd(txt,room){
   var pk=SC.qsel;
