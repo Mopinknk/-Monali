@@ -436,7 +436,7 @@ function saveShop(){
 function render(){
   drawBrand();
   $('nav').innerHTML=MENU.map(function(m){return '<button class="'+(view===m[0]?'on':'')+'" onclick="go(\''+m[0]+'\')">'+m[1]+'</button>'}).join('');
-  if(ME.role==='owner'&&view!=='stf'&&SC.tk){clearInterval(SC.tk);SC.tk=null}
+  if(ME.role==='owner'&&view!=='stf'){if(SC.tk){clearInterval(SC.tk);SC.tk=null}if(SC.pt){clearInterval(SC.pt);SC.pt=null}}
   ['dash','form','hist'].forEach(function(k){var b=$('bn_'+k);if(b)b.className=view===k?'on':''});
   $('topTitle').textContent=(MENU.find(function(m){return m[0]===view})||[])[1];
   var f={dash:rDash,chat:function(){rChan('chat')},web:function(){rChan('web')},form:rForm,hist:rHist,cats:rCats,tax:rTax,exp:rExp,doc:rDoc,bak:rBak,rep:rRep,prod:rProd,bnk:rBnk,aud:rAud,stf:rStaffView,abv:rAlias}[view];
@@ -2312,6 +2312,41 @@ function drawHint(){
   '<p>• ต้องแนบสลิปทุกครั้ง (แนบได้สูงสุด '+MAXIMG+' รูป) ส่งสลิปก่อนหรือหลังคำสั่งก็ได้ ภายใน 3 นาที<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
   '<p><b>บัญชีห้องนี้:</b> '+(cs.length?esc(cs.map(function(c){return c.name}).join(', ')):'ยังไม่มี (แจ้งเจ้าของระบบให้ตั้งตัวย่อบัญชี)')+(cs.length===1?' (มีบัญชีเดียว ไม่ต้องพิมพ์ชื่อบัญชี)':'')+'</p>';
 }
+function setRoom(r){
+  if(r===SC.room)return;
+  if(SC.busy){toast('กำลังส่งข้อความ รอสักครู่แล้วค่อยสลับห้อง');return}
+  var sx=$('sx');
+  SC.dr[SC.room]={t:sx?sx.value:'',a:SC.att};
+  SC.room=r;
+  var d=SC.dr[r]||{t:'',a:[]};
+  if(sx){sx.value=d.t}
+  SC.att=d.a;setStat('');
+  drawTabs();showAtt();drawHint();drawChat(true);pollRoom(r);pendTick();
+}
+function msgCard(m){var b=m.body||'';if(b.indexOf('CARD:')!==0)return null;try{return JSON.parse(b.slice(5))}catch(e){return null}}
+function bubble(m){
+  var me=m.sender_id===ME.id&&m.role==='staff',cls='mb'+(m.role==='bot'?' bot':'')+(me?' me':''),card=msgCard(m);
+  if(m.role==='bot'){var b=m.body||'';cls+=(card||b.charAt(0)==='✓'||b.indexOf('💰')===0)?' ok':b.charAt(0)==='❌'?' no':b.charAt(0)==='⚠'?' wn':''}
+  var nm=m.role==='bot'?'ผู้ช่วย'+(m.to_user?' (ถึงคุณคนเดียว)':''):(me?'คุณ':esc(m.sender_name||'พนักงาน'));
+  var il=imgList(m.image),img=il.length?'<div class="ims">'+il.map(function(k){return SC.local[k]?'<img src="'+SC.local[k]+'" onclick="viewChatImg(\''+esc(k)+'\')">':'<button class="btn o s" type="button" onclick="viewChatImg(\''+esc(k)+'\')">📎 ดูสลิป</button>'}).join('')+'</div>':'';
+  var tm=m.created_at?bkHM(new Date(m.created_at)):'';
+  return '<div class="'+cls+'"><div class="mn">'+nm+'</div>'+img+(card?cardHTML(card):(m.body?'<div class="mt">'+esc(m.body)+'</div>':''))+'<div class="mtm">'+tm+'</div></div>';
+}
+function drawChat(force){
+  var el=$('smsgs');if(!el)return;
+  var L=SC.msgs[SC.room]||[],near=el.scrollHeight-el.scrollTop-el.clientHeight<90;
+  el.innerHTML=L.length?L.map(bubble).join(''):'<div class="empty">ยังไม่มีข้อความของวันนี้ในห้องนี้</div>';
+  if(force||near)el.scrollTop=el.scrollHeight;
+}
+function pollRoom(room){
+  if(!ME.role)return Promise.resolve();
+  var st=encodeURIComponent(bkToday()+'T00:00:00+07:00');
+  return api('GET','chat_messages?select=id,role,sender_id,sender_name,body,image,to_user,created_at&room=eq.'+room+'&created_at=gte.'+st+'&order=created_at.asc&limit=400').then(function(r){
+    r=(r||[]).filter(function(m){return !m.to_user||m.to_user===ME.id});
+    var sig=r.length+'|'+(r.length?r[r.length-1].id:'')+'|'+r.reduce(function(a,x){return a+(x.body||'').length},0);
+    if(sig!==SC.sig[room]){SC.sig[room]=sig;SC.msgs[room]=r;if(room===SC.room)drawChat(false)}
+  }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e)});
+}
 function showAtt(){
   var el=$('satt');if(!el)return;
   var A=SC.att||[];
@@ -2337,6 +2372,14 @@ function staffPick(inp){
   if(over)toast('แนบได้สูงสุด '+MAXIMG+' รูป ระบบเพิ่มให้เท่าที่ได้');else if(bad)toast('ข้ามไฟล์ที่ไม่ใช่รูปภาพ');
 }
 function staffClearAtt(i){if(i==null)SC.att=[];else SC.att.splice(i,1);showAtt()}
+function setStat(t,room){SC.stat=t||'';var el=$('sstat');if(el)el.textContent=(!t||(room&&room!==SC.room))?'':t}
+function setBusy(on){SC.busy=!!on;var b=$('ssend');if(b){b.disabled=!!on;b.style.opacity=on?.6:1}}
+/* ห้องแชทเดียวกันสำหรับเจ้าของและพนักงาน: ทุกข้อความเก็บที่ chat_messages (การ์ดสรุปเข้ารหัสในช่อง body ขึ้นต้นด้วย CARD:) */
+function postMsg(room,role,body,image,toUser,card){
+  var row={room:room,role:role,sender_id:role==='staff'?ME.id:null,sender_name:role==='bot'?'ผู้ช่วย':ME.name,body:card?'CARD:'+JSON.stringify(card):(body||''),image:image||null,to_user:toUser||null};
+  return api('POST','chat_messages',row).then(function(){return pollRoom(room)});
+}
+function botPriv(room,text){return postMsg(room,'bot',text,null,ME.id)}
 function staffSend(){
   if(SC.busy)return;
   var room=SC.room,txt=$('sx').value.trim(),att=SC.att.slice();
@@ -2348,10 +2391,6 @@ function staffSend(){
   if(att.length){
     setStat('กำลังเตรียมรูปสลิป...',room);
     step=Promise.all(att.map(prepSlip)).then(function(pres){
-      if(ME.role==='owner'){
-        var keys=pres.map(function(pre){var k='local:'+uid();SC.local[k]=pre.small;return k});
-        slip=mkSlip(keys,pres);return;
-      }
       return Promise.all(pres.map(function(pre){return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){SC.local[path]=pre.small;return path})})).then(function(paths){slip=mkSlip(paths,pres)});
     });
   }
@@ -2454,7 +2493,7 @@ function rStaffLog(){
     el.innerHTML=r.length?r.map(function(m){
       var cls='mb'+(m.role==='bot'?' bot':''),bd=m.body||'';
       if(m.role==='bot')cls+=bd.charAt(0)==='✓'?' ok':'';
-      return '<div class="'+cls+'" style="max-width:100%"><div class="mn">'+(m.role==='bot'?'ผู้ช่วย':esc(m.sender_name||'พนักงาน'))+'</div>'+(m.image?'<button class="btn o s" onclick="viewChatImg(\''+esc(m.image)+'\')">ดูสลิป</button>':'')+(bd?'<div class="mt">'+esc(bd)+'</div>':'')+'<div class="mtm">'+bkHM(new Date(m.created_at))+'</div></div>';
+      return '<div class="'+cls+'" style="max-width:100%"><div class="mn">'+(m.role==='bot'?'ผู้ช่วย':esc(m.sender_name||'พนักงาน'))+'</div>'+(m.image?'<button class="btn o s" onclick="viewChatImg(\''+esc(m.image)+'\')">ดูสลิป</button>':'')+(bd.indexOf('CARD:')===0?(function(){try{return cardHTML(JSON.parse(bd.slice(5)))}catch(e){return ''}})():(bd?'<div class="mt">'+esc(bd)+'</div>':''))+'<div class="mtm">'+bkHM(new Date(m.created_at))+'</div></div>';
     }).join(''):'<div class="empty">ไม่มีข้อความในวันนี้</div>';
   }).catch(function(e){if(e&&e.message==='NOAUTH')return;var el=$('svbody');if(el)el.innerHTML='<div class="empty">โหลดไม่สำเร็จ (ยังไม่ได้รันไฟล์ 01-staff-chat.sql ใช่หรือไม่?)</div>'});
 }
@@ -2589,9 +2628,9 @@ function cardHTML(c){
   return '<div class="ccard"><div class="cch">✓ บันทึก'+(inc?'รายรับ':'รายจ่าย')+'แล้ว</div>'+
   '<div class="cca '+(inc?'inc':'exp')+'">'+(inc?'+':'−')+money(c.amt)+' <small>บาท</small></div>'+
   row('รายการ',c.name)+row('หมวดหมู่',c.cat)+row('บัญชี',c.acc)+row('วันที่',dth(c.date)+(c.time?' '+c.time+' น.':''))+
-  '<div class="ccb"><span>ยอดคงเหลือ '+esc(c.acc)+' ณ '+dth(c.date)+'</span><b>'+money(c.bal)+' บาท</b></div>'+
+  (c.bal==null?'':'<div class="ccb"><span>ยอดคงเหลือ '+esc(c.acc)+' ณ '+dth(c.date)+'</span><b>'+money(c.bal)+' บาท</b></div>')+
   (c.warn?'<div class="ccw">⚠ '+esc(c.warn)+'</div>':'')+
-  (c.tid?'<div class="cck"><button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบรายการนี้</button></div>':'')+'</div>';
+  (c.tid&&ME.role==='owner'?'<div class="cck"><button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบรายการนี้</button></div>':'')+'</div>';
 }
 
 function balAsOf(accId,date){
@@ -2617,7 +2656,8 @@ function ownerSave(room,cmd,slip,v,hold){
       S.tx.unshift(o);cache();audTx(false,null,o);autoSnap('อัตโนมัติ','auto');
       lastAcc=o.acc;SC.pimg[room]=null;SC.pend[room]=null;
       var ac=S.acc.find(function(x){return x.id===o.acc});
-      return postMsg(room,'bot','✓ บันทึกแล้ว',null,null,{type:type,amt:o.amt,name:o.name,cat:o.cat,acc:ac?ac.name:cmd.accName,date:o.date,time:o.time,bal:balAsOf(o.acc,o.date),tid:o.id,warn:v.warn.join(' · ')});
+      var an=ac?ac.name:cmd.accName;
+      return postMsg(room,'bot','',null,null,{type:type,amt:o.amt,name:o.name,cat:o.cat,acc:an,date:o.date,time:o.time,bal:null,tid:o.id,warn:v.warn.join(' · ')}).then(function(){return botPriv(room,'💰 ยอดคงเหลือบัญชี '+an+' ณ '+dth(o.date)+'\n'+money(balAsOf(o.acc,o.date))+' บาท')});
     });
   }).catch(function(e){
     setStat('',room);
@@ -2639,14 +2679,13 @@ function ocLoad(){try{var a=JSON.parse(localStorage.getItem(OCKEY)||'{}');return
 
 function ocSave(){try{localStorage.setItem(OCKEY,JSON.stringify({day:SC.oday,web:SC.msgs.web.slice(-120),chat:SC.msgs.chat.slice(-120)}))}catch(e){}}
 
-function ocPush(room,m){SC.msgs[room].push(m);ocSave();if(room===SC.room&&$('smsgs'))drawChat(true)}
+function ocPush(){}
 
 function ocInit(){
   if(!ME.name)ME.name='เจ้าของ';
   var d=bkToday();
   if(SC.oday!==d){
-    var st=ocLoad(),ok=st.day===d;
-    SC.oday=d;SC.msgs={web:ok&&Array.isArray(st.web)?st.web:[],chat:ok&&Array.isArray(st.chat)?st.chat:[]};
+    SC.oday=d;SC.msgs={web:[],chat:[]};SC.sig={web:'',chat:''};
   }
 }
 
@@ -2662,9 +2701,9 @@ function rStaffView(){if(SV.tab==='log')rStaffLog();else ownerChat()}
 
 function ownerChat(){
   ocInit();
-  clearInterval(SC.tk);SC.tk=setInterval(pendTick,1000);
-  $('main').innerHTML='<h1>ห้องแชทบันทึกยอด</h1><p class="sub">พิมพ์เหมือนแชทในไลน์ แนบสลิป แล้วกดส่ง ระบบจะบันทึกรายการและตอบกลับเป็นการ์ดสรุป (ข้อความในห้องนี้เก็บไว้เฉพาะเครื่องนี้ ส่วนรายการที่บันทึกอยู่ในหน้า “ประวัติรายการ”)</p>'+svTabs()+'<div class="ochat" id="ochat">'+chatInner()+'</div>';
-  drawTabs();showAtt();drawHint();drawChat(true);
+  clearInterval(SC.tk);SC.tk=setInterval(pendTick,1000);clearInterval(SC.pt);SC.pt=setInterval(function(){if(document.hidden||view!=='stf'||SV.tab!=='chat')return;pollRoom(SC.room);var o=SC.room==='web'?'chat':'web';pollRoom(o)},4000);
+  $('main').innerHTML='<h1>ห้องแชทบันทึกยอด</h1><p class="sub">พิมพ์เหมือนแชทในไลน์ แนบสลิป แล้วกดส่ง ระบบจะบันทึกรายการและตอบกลับเป็นการ์ดสรุป (ห้องเดียวกับพนักงาน เห็นข้อความตรงกันทุกคน รายการที่บันทึกอยู่ในหน้า “ประวัติรายการ”)</p>'+svTabs()+'<div class="ochat" id="ochat">'+chatInner()+'</div>';
+  drawTabs();showAtt();drawHint();drawChat(true);pollRoom('web');pollRoom('chat');
   loadAliases().then(function(){drawHint()}).catch(function(){});
   loadTess().catch(function(){});
 }
