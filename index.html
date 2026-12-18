@@ -309,6 +309,7 @@ body.staff .ov{z-index:300}body.staff #toast{z-index:310}
 .cbar textarea{width:100%;border:0;border-bottom:2px solid var(--ln);background:none;border-radius:0;padding:10px 4px;font:inherit;font-size:16px;min-height:44px;max-height:96px;resize:none;outline:none;color:var(--ink)}
 .cbar textarea:focus{border-bottom-color:var(--pu)}
 .cbar .xhid{display:none!important}
+.oc .ocx{display:none}.oc.open .ocx{display:block}.oc.tg{cursor:pointer}
 .cbar .gbtn{flex:1;min-width:0;height:54px;padding:0 18px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:8px}
 .cbar .gbtn svg{width:26px;height:26px}
 .cbar .sendb{width:58px;height:50px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
@@ -2918,7 +2919,7 @@ function fSecHTML(f,i,cs,own){
   h+='<label class="fl">บันทึกที่กระเป๋า</label>';
   if(!cs.length)h+='<div class="fwarn" style="display:block">ห้องนี้ยังไม่มีบัญชี กรุณาแจ้งเจ้าของระบบ</div>';
   else h+='<div class="fsel"><span class="ft" style="background:#5e9a7a">'+ic('coin',24)+'</span><div><b>'+esc(f.accName||'เลือกกระเป๋า')+'</b>'+(bal!=null?'<small>'+fAmt(bal)+'</small>':'')+'</div>'+(cs.length>1?'<span class="ch">'+ic('chev',24)+'</span><select onchange="fAcc('+i+',this.value)"><option value="">เลือกกระเป๋า</option>'+opts+'</select>':'')+'</div>';
-  if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดของวันที่เลือก</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดของวันหลังบันทึก</span><b id="fr_'+i+'"></b></div></div>';
+  if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดของวันนี้</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดของวันหลังบันทึก</span><b id="fr_'+i+'"></b></div></div>';
   h+='<div class="fwarn" id="fw_'+i+'"></div>';
   return h;
 }
@@ -3143,16 +3144,18 @@ function chatInner(){
   '<div class="cbar"><button type="button" class="ib" onclick="staffCam()" aria-label="ถ่ายสลิป">'+ic('cam',30)+'</button><button type="button" class="ib" onclick="staffOpenFile()" aria-label="เลือกรูปสลิป">'+ic('img',30)+'</button><div class="cin xhid"><div id="fbox"><textarea id="sx" rows="1" tabindex="-1" aria-hidden="true"></textarea></div></div><button type="button" class="btn gbtn" id="gself" onclick="fOpenBlank()">'+ic('plus',26)+'กดเอง</button></div></div>';
 }
 
+var OCOPEN='';
+function ocTog(el,tid){OCOPEN=(OCOPEN===tid)?'':tid;var all=document.querySelectorAll('.oc.tg');for(var i=0;i<all.length;i++)all[i].classList.toggle('open',!!OCOPEN&&all[i].getAttribute('data-tid')===OCOPEN)}
 function cardHTML(c){
-  var inc=c.type==='inc',own=ME.role==='owner',amt=(inc?'+':'−')+'฿'+money(c.amt);
-  return '<div class="oc"><div class="och"><span>บันทึกยอด</span><span class="ocd">'+dth(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</span></div><div class="ocb">'+
+  var inc=c.type==='inc',own=ME.role==='owner',amt=(inc?'+':'−')+'฿'+money(c.amt),tg=own&&c.tid;
+  return '<div class="oc'+(tg?' tg'+(OCOPEN===c.tid?' open':''):'')+'"'+(tg?' data-tid="'+esc(c.tid)+'" onclick="ocTog(this,\''+esc(c.tid)+'\')"':'')+'><div class="och"><span>บันทึกยอด</span><span class="ocd">'+dth(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</span></div><div class="ocb">'+
   '<div class="oct"><div><div class="ocz">บันทึก 1 รายการสำเร็จ!</div><div class="ocs">'+(inc?'รายรับ':'รายจ่าย')+'</div></div></div>'+
   '<div class="ocl"></div><div class="ocr"><span class="ocg">1 รายการ</span><b class="oca '+(inc?'inc':'exp')+'">'+amt+'</b></div>'+
   '<div class="ocl"></div><div class="ocg">รายการ</div><div class="ocr"><b>'+esc(c.name)+'</b><span class="ocg">'+esc(c.acc)+' <span class="'+(inc?'inc':'exp')+'">'+amt+'</span></span></div>'+
   (c.cat?'<div class="ocg" style="font-size:12px">หมวดหมู่ '+esc(c.cat)+'</div>':'')+
   (c.bal==null?'':'<div class="ocl"></div><div class="ocr"><span class="ocg">บัญชี</span><span style="text-align:right"><b>'+esc(c.acc)+'</b><br><span class="ocbal">เหลือ ฿'+money(c.bal)+'</span></span></div>')+
   (c.warn?'<div class="ccw">'+esc(c.warn)+'</div>':'')+
-  (own?'<div class="ocl"></div><div class="cck">'+(c.tid?'<button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบ</button>':'')+'<button class="btn o s" onclick="go(\'hist\')">ดูรายการ ›</button></div>':'')+
+  (own?'<div class="ocx" onclick="event.stopPropagation()"><div class="ocl"></div><div class="cck">'+(c.tid?'<button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบ</button>':'')+'<button class="btn o s" onclick="go(\'hist\')">ดูรายการ ›</button></div></div>':'')+
   '</div></div>';
 }
 function dayTotal(accId,date){var t=0;S.tx.forEach(function(x){if(x.acc===accId&&x.date===date)t+=x.type==='inc'?+x.amt:-x.amt});return Math.round(t*100)/100}
