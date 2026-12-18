@@ -235,7 +235,7 @@ body.staff .side,body.staff .top,body.staff .bnav,body.staff main{display:none!i
 .spend{font-size:13px;color:#9a6b00;background:#fff3d6;border-radius:10px;padding:4px 12px;margin-bottom:6px}.spend:empty{display:none}
 .sslot{display:flex;align-items:center;gap:12px;border:1.5px dashed #cfe5f8;border-radius:14px;padding:8px 12px;margin:6px 0;font-size:13px;color:var(--mute)}
 .sslot.has{border-style:solid;border-color:#8ec5f0;background:#f3f9ff;color:var(--text)}.sslot img{width:48px;height:48px;object-fit:cover;border-radius:10px}.sslot div{flex:1}
-.sclip{cursor:pointer;margin:0}.sslot.has{flex-wrap:wrap}.athumbs{display:flex;gap:10px;flex-wrap:wrap;flex:1}.athumbs .at{position:relative}.athumbs .at button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:99px;border:0;background:var(--exp);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}.mb .ims{display:flex;gap:6px;flex-wrap:wrap}.rbanner{margin:0 16px 8px;font-size:13px;color:#2a78b8;background:#e3f2ff;border-radius:12px;padding:6px 12px}.shint{max-height:38vh;overflow:auto}
+.sclip{cursor:pointer;margin:0}.mb.card{background:none;box-shadow:none;padding:0;max-width:94%;min-width:260px}.mb.card .mn{padding-left:4px}.oc{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 18px rgba(90,110,150,.14)}.och{display:flex;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#e98aa6,#d9617f);color:#fff;font-family:'Prompt','Sarabun',sans-serif;padding:10px 16px;font-size:13px;letter-spacing:.5px}.ocd{font-size:12px;opacity:.95}.ocb{padding:14px 16px 12px}.oct{display:flex;gap:12px;align-items:center}.oci{font-size:30px}.ocz{font-weight:700;color:var(--dark)}.ocs{color:var(--mute);font-size:13px}.ocl{border-top:1.5px dashed #dde3ee;margin:12px 0}.ocr{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.ocg{color:var(--mute);font-size:13.5px}.oca{font-family:'Prompt','Sarabun',sans-serif;font-size:26px;font-weight:600}.ocbal{color:#2c9a63;font-size:13.5px;font-weight:600}.ocb .ccw{margin-top:8px;font-size:12px;color:#8a6200}.ocb .cck{display:flex;gap:8px;flex-wrap:wrap}.sslot.has{flex-wrap:wrap}.athumbs{display:flex;gap:10px;flex-wrap:wrap;flex:1}.athumbs .at{position:relative}.athumbs .at button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:99px;border:0;background:var(--exp);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}.mb .ims{display:flex;gap:6px;flex-wrap:wrap}.rbanner{margin:0 16px 8px;font-size:13px;color:#2a78b8;background:#e3f2ff;border-radius:12px;padding:6px 12px}.shint{max-height:38vh;overflow:auto}
 .srow{display:flex;gap:8px;align-items:flex-end}.srow textarea{min-height:44px;max-height:120px;flex:1;resize:none}
 /* ---- ห้องแชทบันทึกยอด (เจ้าของ/พนักงาน) ---- */
 .ochat{display:flex;flex-direction:column;height:calc(100vh - 300px);min-height:460px;max-width:820px;background:var(--bg);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 4px 24px rgba(90,110,150,.07)}
@@ -2294,7 +2294,7 @@ function loadAliases(){
 /* ---------- หน้าจอห้องแชท ---------- */
 function drawShell(){
   $('staffApp').innerHTML=
-  '<div class="sh"><div><b>'+esc(ME.name)+'</b><small>ห้องบันทึกยอดของพนักงาน · เวอร์ชัน 3</small></div><button class="btn o s" onclick="logout()">ออกจากระบบ</button></div>'+chatInner();
+  '<div class="sh"><div><b>'+esc(ME.name)+'</b><small>ห้องบันทึกยอดของพนักงาน · เวอร์ชัน 4</small></div><button class="btn o s" onclick="logout()">ออกจากระบบ</button></div>'+chatInner();
   drawTabs();showAtt();drawHint();drawChat(true);
 }
 function drawTabs(){
@@ -2326,6 +2326,7 @@ function setRoom(r){
 function msgCard(m){var b=m.body||'';if(b.indexOf('CARD:')!==0)return null;try{return JSON.parse(b.slice(5))}catch(e){return null}}
 function bubble(m){
   var me=m.sender_id===ME.id&&m.role==='staff',cls='mb'+(m.role==='bot'?' bot':'')+(me?' me':''),card=msgCard(m);
+  if(card)cls+=' card';
   if(m.role==='bot'){var b=m.body||'';cls+=(card||b.charAt(0)==='✓'||b.indexOf('💰')===0)?' ok':b.charAt(0)==='❌'?' no':b.charAt(0)==='⚠'?' wn':''}
   var nm=m.role==='bot'?'ผู้ช่วย'+(m.to_user?' (ถึงคุณคนเดียว)':''):(me?'คุณ':esc(m.sender_name||'พนักงาน'));
   var il=imgList(m.image),img=il.length?'<div class="ims">'+il.map(function(k){return SC.local[k]?'<img src="'+SC.local[k]+'" onclick="viewChatImg(\''+esc(k)+'\')">':'<button class="btn o s" type="button" onclick="viewChatImg(\''+esc(k)+'\')">📎 ดูสลิป</button>'}).join('')+'</div>':'';
@@ -2453,12 +2454,17 @@ function recordNow(room,cmd,slip){
     if(p.time){time=p.time;src='slip';if(cmd.time&&cmd.time!==p.time)warn.push('เวลาที่พิมพ์ '+cmd.time+' ไม่ตรงสลิป ใช้ตามสลิป '+p.time)}
     else if(cmd.time){time=cmd.time;src='typed'}
     else{time=bkHM();src='sent'}
-    if(ME.role==='owner')return ownerSave(room,cmd,slip,{amt:amt,date:date,time:time,warn:warn,name:cmd.name,memo:p.memo||''},hold);
+    if(ME.role==='owner')return ownerSave(room,cmd,slip,{amt:amt,date:date,time:time,src:src,warn:warn,name:cmd.name,memo:p.memo||''},hold);
     var note='บันทึกผ่านห้องแชท'+ROOMS[room].t+' โดย '+ME.name+(p.memo?' · โน้ตสลิป: '+p.memo:'');
     setStat('กำลังบันทึก...',room);
-    return api('POST','rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip.path,p_force:!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'}).then(function(r){
+    var tchk=(src==='slip'&&!cmd.force)?api('POST','rpc/staff_tx_time_exists',{p_date:date,p_time:time},{Prefer:'return=representation'}).then(function(n){return{ok:true,n:+n||0}}).catch(function(e){if(e&&e.message==='NOAUTH')throw e;return{ok:false,n:0}}):Promise.resolve({ok:false,n:0});
+    return tchk.then(function(tc){
+      if(tc.n>0){setStat('',room);return hold('⚠ เวลาในสลิปซ้ำกับรายการที่บันทึกไว้แล้ว ยังไม่ได้บันทึก\nสลิปเวลา '+time+' น. วันที่ '+dth(date)+' มีรายการอยู่แล้ว '+tc.n+' รายการ (ชื่อรายการและยอดเงินซ้ำกันได้ แต่เวลาในสลิปห้ามซ้ำ)\nถ้าเป็นคนละรายการจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”')}
+      return api('POST','rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip.path,p_force:(src!=='slip')||tc.ok||!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'});
+    }).then(function(r){
+      if(!r)return;
       setStat('',room);
-      if(r&&r.status==='ok'){SC.pimg[room]=null;SC.pend[room]=null;return staffBalCard(room,cmd,date).then(function(){return pollRoom(room)})}
+      if(r&&r.status==='ok'){SC.pimg[room]=null;SC.pend[room]=null;return staffBalCard(room,cmd,date,{amt:amt,name:cmd.name,time:time,type:cmd.type}).then(function(){return pollRoom(room)})}
       if(r&&r.status==='dup')return hold('⚠ อาจเป็นรายการซ้ำ ยังไม่ได้บันทึก\nมีรายการรับเงิน '+money(amt)+' บาท ของบัญชี '+cmd.accName+' วันที่ '+dth(date)+' อยู่แล้ว '+r.n+' รายการ\nถ้าต้องการบันทึกซ้ำจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”');
       return hold('❌ บันทึกไม่สำเร็จ: '+((r&&r.msg)||'ไม่ทราบสาเหตุ'));
     });
@@ -2624,15 +2630,17 @@ function chatInner(){
 }
 
 function cardHTML(c){
-  var inc=c.type==='inc',row=function(l,v){return v?'<div class="ccr"><span>'+l+'</span><b>'+esc(v)+'</b></div>':''};
-  return '<div class="ccard"><div class="cch">✓ บันทึก'+(inc?'รายรับ':'รายจ่าย')+'แล้ว</div>'+
-  '<div class="cca '+(inc?'inc':'exp')+'">'+(inc?'+':'−')+money(c.amt)+' <small>บาท</small></div>'+
-  row('รายการ',c.name)+row('หมวดหมู่',c.cat)+row('บัญชี',c.acc)+row('วันที่',dth(c.date)+(c.time?' '+c.time+' น.':''))+
-  (c.bal==null?'':'<div class="ccb"><span>ยอดคงเหลือ '+esc(c.acc)+' ณ '+dth(c.date)+'</span><b>'+money(c.bal)+' บาท</b></div>')+
+  var inc=c.type==='inc',own=ME.role==='owner',amt=(inc?'+':'−')+'฿'+money(c.amt);
+  return '<div class="oc"><div class="och"><span>บันทึกยอด</span><span class="ocd">'+dth(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</span></div><div class="ocb">'+
+  '<div class="oct"><div class="oci">'+(inc?'💵':'🧾')+'</div><div><div class="ocz">บันทึก 1 รายการสำเร็จ!</div><div class="ocs">'+(inc?'รายรับ':'รายจ่าย')+'</div></div></div>'+
+  '<div class="ocl"></div><div class="ocr"><span class="ocg">1 รายการ</span><b class="oca '+(inc?'inc':'exp')+'">'+amt+'</b></div>'+
+  '<div class="ocl"></div><div class="ocg">รายการ</div><div class="ocr"><b>'+esc(c.name)+'</b><span class="ocg">'+esc(c.acc)+' <span class="'+(inc?'inc':'exp')+'">'+amt+'</span></span></div>'+
+  (c.cat?'<div class="ocg" style="font-size:12px">หมวดหมู่ '+esc(c.cat)+'</div>':'')+
+  (c.bal==null?'':'<div class="ocl"></div><div class="ocr"><span class="ocg">บัญชี</span><span style="text-align:right"><b>'+esc(c.acc)+'</b><br><span class="ocbal">เหลือ ฿'+money(c.bal)+'</span></span></div>')+
   (c.warn?'<div class="ccw">⚠ '+esc(c.warn)+'</div>':'')+
-  (c.tid&&ME.role==='owner'?'<div class="cck"><button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบรายการนี้</button></div>':'')+'</div>';
+  (own?'<div class="ocl"></div><div class="cck">'+(c.tid?'<button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบ</button>':'')+'<button class="btn o s" onclick="go(\'hist\')">ดูรายการ ›</button></div>':'')+
+  '</div></div>';
 }
-
 function balAsOf(accId,date){
   var a=S.acc.find(function(x){return x.id===accId});if(!a)return 0;
   var b=+a.open||0;
@@ -2640,14 +2648,21 @@ function balAsOf(accId,date){
   return b;
 }
 
+function timeDups(o){
+  var loc=S.tx.filter(function(t){return t.date===o.date&&t.time&&t.time===o.time});
+  if(!hasTime)return Promise.resolve(loc);
+  return api('GET','transactions?tx_date=eq.'+o.date+'&select=id,tx_time&tx_time=gte.'+o.time+':00&tx_time=lt.'+o.time+':60&limit=20').then(function(r){
+    (r||[]).forEach(function(x){if(!loc.some(function(t){return t.id===x.id}))loc.push(x)});return loc;
+  }).catch(function(e){if(e&&e.message==='NOAUTH')throw e;return loc});
+}
 function ownerSave(room,cmd,slip,v,hold){
   var type=cmd.type,L=type==='inc'?INCC:EXPC,p=findProd(v.name,type);
   var o={id:uid(),date:v.date,time:v.time||'',type:type,name:v.name,cat:cmd.category||(p&&p.cat)||L[0]||'',amt:v.amt,note:'บันทึกผ่านห้องแชท'+ROOMS[room].t+' โดย '+ME.name+(v.memo?' · โน้ตสลิป: '+v.memo:''),ch:ROOMS[room].ch,acc:cmd.accId,hasImg:true,qty:null,cost:null};
   if(p&&type==='inc'&&hasCost){o.qty=1;o.cost=(p.cost!=null&&p.cost!=='')?+p.cost:null}
   if(isLocked(o.date))return hold('❌ '+lockMsg()+'\nยังไม่ได้บันทึก');
   setStat('กำลังบันทึก...',room);
-  return (cmd.force?Promise.resolve([]):findDups(o,null)).then(function(d){
-    if(d.length){setStat('',room);return hold('⚠ อาจเป็นรายการซ้ำ ยังไม่ได้บันทึก\nมีรายการ'+(type==='inc'?'รายรับ':'รายจ่าย')+' '+money(o.amt)+' บาท ของบัญชี '+cmd.accName+' วันที่ '+dth(o.date)+' อยู่แล้ว '+d.length+' รายการ\nถ้าต้องการบันทึกซ้ำจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”')}
+  return (cmd.force||v.src!=='slip'?Promise.resolve([]):timeDups(o)).then(function(d){
+    if(d.length){setStat('',room);return hold('⚠ เวลาในสลิปซ้ำกับรายการที่บันทึกไว้แล้ว ยังไม่ได้บันทึก\nสลิปเวลา '+o.time+' น. วันที่ '+dth(o.date)+' มีรายการอยู่แล้ว '+d.length+' รายการ (ชื่อรายการและยอดเงินซ้ำกันได้ แต่เวลาในสลิปห้ามซ้ำ)\nถ้าเป็นคนละรายการจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”')}
     var row={id:o.id,tx_date:o.date,type:type,name:o.name,category:o.cat,amount:o.amt,note:o.note,channel:o.ch,account_id:o.acc};
     if(hasTime)row.tx_time=o.time||null;
     if(hasCost){row.qty=o.qty;row.cost=o.cost}
@@ -2667,10 +2682,11 @@ function ownerSave(room,cmd,slip,v,hold){
   });
 }
 
-function staffBalCard(room,cmd,date){
+function staffBalCard(room,cmd,date,x){
   if(SC.noBal)return Promise.resolve();
   return api('POST','rpc/staff_acc_balance',{p_account:String(cmd.accId),p_date:date},{Prefer:'return=representation'}).then(function(b){
     if(b==null||isNaN(+b))return;
+    if(x)return postMsg(room,'bot','',null,ME.id,{type:x.type||'inc',amt:x.amt,name:x.name,cat:'',acc:cmd.accName,date:date,time:x.time||'',bal:+b,tid:'',warn:''});
     return botPriv(room,'💰 ยอดคงเหลือบัญชี '+cmd.accName+' ณ '+dth(date)+'\n'+money(b)+' บาท');
   }).catch(function(e){if(e&&e.message==='NOAUTH')throw e;SC.noBal=true});
 }
