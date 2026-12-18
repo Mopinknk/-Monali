@@ -2218,7 +2218,7 @@ function exampleFor(room){
 }
 function objMsg(bad,room){
   var ex=exampleFor(room);
-  return '❌ อ่านคำสั่งไม่ได้ ยังไม่ได้บันทึก\n'+bad.errs.map(function(e){return '• '+e}).join('\n')+'\n\nลองพิมพ์ เช่น\n'+ex.full+'\nหรือไม่ใส่ยอด ให้ใช้ยอดจากสลิป:\n'+ex.short+'\nและต้องแนบสลิปทุกครั้ง';
+  return '❌ อ่านคำสั่งไม่ได้ ยังไม่ได้บันทึก\n'+bad.errs.map(function(e){return '• '+e}).join('\n')+'\n\nลองพิมพ์ เช่น\n'+ex.full+'\nหรือไม่ใส่ยอด ให้ใช้ยอดจากสลิป (ต้องแนบสลิป):\n'+ex.short;
 }
 function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+p2(s%60)}
 
@@ -2414,7 +2414,7 @@ function drawHint(){
   b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
   '<p><b>พิมพ์เหมือนแชทในไลน์ได้เลย</b> ขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' ตามด้วยยอด ชื่อรายการ และบัญชี ลำดับคำไม่ตายตัว</p>'+
   '<p><b>ตัวอย่างห้อง'+(SC.room==='web'?'เว็บไซต์':'แชท')+'</b><br>'+esc(ex.full)+'<br>'+esc(ex.short)+' (ไม่ใส่ยอด = ใช้ยอดจากสลิป)</p>'+
-  '<p>• ต้องแนบสลิปทุกครั้ง (แนบได้สูงสุด '+MAXIMG+' รูป) ส่งสลิปก่อนหรือหลังคำสั่งก็ได้ ภายใน 3 นาที<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
+  '<p>• แนบสลิปได้สูงสุด '+MAXIMG+' รูป ไม่แนบก็ได้ แต่ต้องพิมพ์ยอดเอง (แนบพร้อมกันตอนกดส่ง)<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป (ไม่มีสลิป = เวลาที่ส่ง) ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
   '<p><b>บัญชีห้องนี้:</b> '+(cs.length?esc(cs.map(function(c){return c.name}).join(', ')):'ยังไม่มี (แจ้งเจ้าของระบบให้ตั้งตัวย่อบัญชี)')+(cs.length===1?' (มีบัญชีเดียว ไม่ต้องพิมพ์ชื่อบัญชี)':'')+'</p>';
 }
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
@@ -2554,33 +2554,20 @@ function staffSend(){
 }
 function valid(x){return x&&x.until>Date.now()}
 function handleMsg(room,cmd,slip){
-  var pend=valid(SC.pend[room])?SC.pend[room]:null,pimg=valid(SC.pimg[room])?SC.pimg[room]:null;
-  if(cmd&&!cmd.ok){
-    if(slip)SC.pimg[room]=slip;
-    return botPriv(room,objMsg(cmd,room)+(slip?'\n\n(เก็บสลิปที่ส่งมาไว้ให้ 3 นาที พิมพ์คำสั่งที่ถูกต้องมาได้เลย ไม่ต้องส่งรูปใหม่)':''));
-  }
-  if(cmd&&cmd.ok){
-    var sl=slip||pimg;
-    if(sl){SC.pend[room]=null;return recordNow(room,cmd,sl)}
-    SC.pend[room]={cmd:cmd,until:Date.now()+WAIT_MS};
-    return botPriv(room,'ยังไม่ได้แนบสลิป ยังไม่บันทึก\nส่งรูปสลิปมาภายใน 3 นาที (ใช้ช่อง “แนบสลิป” แล้วกดส่ง) ถ้าเกินเวลาระบบจะยกเลิกคำสั่งนี้');
-  }
-  /* ส่งแต่รูป */
-  if(slip){
-    if(pend){SC.pend[room]=null;return recordNow(room,pend.cmd,slip)}
-    SC.pimg[room]=slip;
-    slip.ocrP=ocrMulti(slip.bigs,ocrProg(room));
-    slip.ocrP.catch(function(){});
-    return botPriv(room,'รับสลิปแล้ว รอคำสั่งภายใน 3 นาที เช่น\n'+exampleFor(room).short);
-  }
+  if(cmd&&!cmd.ok)return botPriv(room,objMsg(cmd,room));
+  if(cmd&&cmd.ok)return recordNow(room,cmd,slip);
   return Promise.resolve();
 }
 function recordNow(room,cmd,slip){
-  setStat('กำลังอ่านสลิป...',room);
-  if(!slip.ocrP)slip.ocrP=ocrMulti(slip.bigs,ocrProg(room));
-  return slip.ocrP.catch(function(){return{text:'',p:{amount:0,alts:[],date:'',time:'',memo:''},fail:true}}).then(function(o){
+  var ocr;
+  if(slip){
+    setStat('กำลังอ่านสลิป...',room);
+    if(!slip.ocrP)slip.ocrP=ocrMulti(slip.bigs,ocrProg(room));
+    ocr=slip.ocrP.catch(function(){return{text:'',p:{amount:0,alts:[],date:'',time:'',memo:''},fail:true}});
+  }else ocr=Promise.resolve({text:'',p:{amount:0,alts:[],date:'',time:'',memo:''}});
+  return ocr.then(function(o){
     setStat('',room);
-    var p=o.p,hold=function(msg){slip.until=Date.now()+WAIT_MS;SC.pimg[room]=slip;return botPriv(room,msg+'\n\n(เก็บสลิปไว้ให้อีก 3 นาที พิมพ์คำสั่งใหม่ได้เลย ไม่ต้องส่งรูปซ้ำ)')};
+    var p=o.p,hold=function(msg){return botPriv(room,msg)};
     var amt,warn=[];
     if(cmd.amount!=null){
       var seen=[p.amount].concat(p.alts||[]).filter(Boolean);
@@ -2590,7 +2577,7 @@ function recordNow(room,cmd,slip){
       amt=cmd.amount;
       if(!seen.length)warn.push('อ่านยอดจากสลิปไม่ได้ ใช้ยอดที่พิมพ์');
     }else{
-      if(!p.amount)return hold('อ่านยอดเงินจากสลิปไม่ได้ ยังไม่ได้บันทึก\nกรุณาพิมพ์จำนวนเงินต่อท้ายคำสั่ง เช่น\n'+exampleFor(room).full);
+      if(!p.amount)return hold((slip?'อ่านยอดเงินจากสลิปไม่ได้':'ไม่ได้ระบุยอดเงิน')+' ยังไม่ได้บันทึก\nกรุณาพิมพ์จำนวนเงินต่อท้ายคำสั่ง เช่น\n'+exampleFor(room).full);
       amt=p.amount;
     }
     var sendDate=bkToday(),date=cmd.date||sendDate,time,src;
@@ -2604,7 +2591,7 @@ function recordNow(room,cmd,slip){
     var tchk=(src==='slip'&&!cmd.force)?api('POST','rpc/staff_tx_time_exists',{p_date:date,p_time:time},{Prefer:'return=representation'}).then(function(n){return{ok:true,n:+n||0}}).catch(function(e){if(e&&e.message==='NOAUTH')throw e;return{ok:false,n:0}}):Promise.resolve({ok:false,n:0});
     return tchk.then(function(tc){
       if(tc.n>0){setStat('',room);return hold('เวลาในสลิปซ้ำกับรายการที่บันทึกไว้แล้ว ยังไม่ได้บันทึก\nสลิปเวลา '+time+' น. วันที่ '+dth(date)+' มีรายการอยู่แล้ว '+tc.n+' รายการ (ชื่อรายการและยอดเงินซ้ำกันได้ แต่เวลาในสลิปห้ามซ้ำ)\nถ้าเป็นคนละรายการจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”')}
-      return api('POST','rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip.path,p_force:(src!=='slip')||tc.ok||!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'});
+      return api('POST','rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip?slip.path:'',p_force:(src!=='slip')||tc.ok||!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'});
     }).then(function(r){
       if(!r)return;
       setStat('',room);
@@ -2614,20 +2601,7 @@ function recordNow(room,cmd,slip){
     });
   });
 }
-function pendTick(){
-  var now=Date.now(),sp=$('spend');
-  ['web','chat'].forEach(function(r){
-    var p=SC.pend[r];
-    if(p&&p.until<=now){SC.pend[r]=null;botPriv(r,'หมดเวลา 3 นาที ไม่ได้รับสลิป จึงยกเลิกคำสั่งนี้ (ยังไม่ได้บันทึก)\nพิมพ์คำสั่งแล้วแนบสลิปใหม่ได้เลย')}
-    var g=SC.pimg[r];
-    if(g&&g.until<=now){SC.pimg[r]=null;botPriv(r,'สลิปที่ส่งไว้เกิน 3 นาทีแล้วไม่มีคำสั่งตามมา ระบบจึงเลิกใช้สลิปนี้ (ยังไม่ได้บันทึก)\nส่งคำสั่งพร้อมสลิปใหม่ได้เลย')}
-  });
-  if(!sp)return;
-  var c=SC.pend[SC.room],g2=SC.pimg[SC.room];
-  if(c&&c.until>now)sp.textContent='รอสลิปสำหรับคำสั่งที่ส่งไว้ เหลือ '+mmss(c.until-now);
-  else if(g2&&g2.until>now)sp.textContent='รอคำสั่งสำหรับสลิปที่ส่งไว้ เหลือ '+mmss(g2.until-now);
-  else sp.textContent='';
-}
+function pendTick(){var sp=$('spend');if(sp)sp.textContent=''}
 
 /* ========== ฝั่งเจ้าของ: ดูห้องแชท ========== */
 var SV={room:'web',date:'',tab:'chat'};
@@ -2803,7 +2777,7 @@ function timeDups(o){
 }
 function ownerSave(room,cmd,slip,v,hold){
   var type=cmd.type,L=type==='inc'?INCC:EXPC,p=findProd(v.name,type);
-  var o={id:uid(),date:v.date,time:v.time||'',type:type,name:v.name,cat:cmd.category||(p&&p.cat)||L[0]||'',amt:v.amt,note:'บันทึกผ่านห้องแชท'+ROOMS[room].t+' โดย '+ME.name+(v.memo?' · โน้ตสลิป: '+v.memo:''),ch:ROOMS[room].ch,acc:cmd.accId,hasImg:true,qty:null,cost:null};
+  var o={id:uid(),date:v.date,time:v.time||'',type:type,name:v.name,cat:cmd.category||(p&&p.cat)||L[0]||'',amt:v.amt,note:'บันทึกผ่านห้องแชท'+ROOMS[room].t+' โดย '+ME.name+(v.memo?' · โน้ตสลิป: '+v.memo:''),ch:ROOMS[room].ch,acc:cmd.accId,hasImg:!!slip,qty:null,cost:null};
   if(p&&type==='inc'&&hasCost){o.qty=1;o.cost=(p.cost!=null&&p.cost!=='')?+p.cost:null}
   if(isLocked(o.date))return hold(''+lockMsg()+'\nยังไม่ได้บันทึก');
   setStat('กำลังบันทึก...',room);
@@ -2812,7 +2786,7 @@ function ownerSave(room,cmd,slip,v,hold){
     var row={id:o.id,tx_date:o.date,type:type,name:o.name,category:o.cat,amount:o.amt,note:o.note,channel:o.ch,account_id:o.acc};
     if(hasTime)row.tx_time=o.time||null;
     if(hasCost){row.qty=o.qty;row.cost=o.cost}
-    return putImgs(o.id,slip.smalls).then(function(img){row.image=img;return api('POST','transactions',row)}).then(function(){
+    return (slip?putImgs(o.id,slip.smalls):Promise.resolve('')).then(function(img){row.image=img;return api('POST','transactions',row)}).then(function(){
       setStat('',room);
       S.tx.unshift(o);cache();audTx(false,null,o);autoSnap('อัตโนมัติ','auto');
       lastAcc=o.acc;SC.pimg[room]=null;SC.pend[room]=null;
