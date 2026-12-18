@@ -2632,6 +2632,12 @@ function bubble(m){
   var me=m.sender_id===ME.id&&m.role==='staff',card=msgCard(m),tm=m.created_at?bkHM(new Date(m.created_at)):'';
   if(m.role==='bot'){
     if(card)return '<div class="mb bot card">'+botRow()+''+cardHTML(card)+'<div class="mtm">'+tm+'</div></div>';
+    if(!String(m.body||'').trim()&&m.tx_id&&m.meta){
+      var mt=m.meta,mi=(SC.mine&&SC.mine[m.tx_id])||null,ne=mi?(+mi.n_edits||0):(+mt.edits||0);
+      var c2={type:mt.type||'inc',amt:mi?mi.amt:mt.amount,name:mi?mi.nm:mt.name,cat:mi?(mi.cat||''):(mt.cat||mt.category||''),acc:mt.acc||'',
+        date:mi?mi.d:(mt.date||new Date(m.created_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})),time:mi?(mi.tm||''):(mt.time||''),bal:null,tid:m.tx_id,warn:ne>0?'แก้ไขแล้ว '+ne+' ครั้ง':''};
+      return '<div class="mb bot card">'+botRow()+cardHTML(c2)+'<div class="mtm">'+tm+'</div></div>';
+    }
     var raw=String(m.body||'');
     if(/^\s*[\u2713\u2714]|^\s*\uD83D\uDCB0/.test(raw))return '';
     var tx=noEmo(raw);if(!tx)return '';
@@ -2650,10 +2656,12 @@ function drawChat(force){
 function pollRoom(room){
   if(!ME.role)return Promise.resolve();
   var st=encodeURIComponent(bkToday()+'T00:00:00+07:00');
-  return api('GET','chat_messages?select=id,role,sender_id,sender_name,body,image,to_user,created_at&room=eq.'+room+'&created_at=gte.'+st+'&order=created_at.asc&limit=400').then(function(r){
+  return api('GET','chat_messages?select=id,role,sender_id,sender_name,body,image,to_user,created_at,tx_id,meta&room=eq.'+room+'&created_at=gte.'+st+'&order=created_at.asc&limit=400').then(function(r){
     r=r||[];
-    var sig=r.length+'|'+(r.length?r[r.length-1].id:'')+'|'+r.reduce(function(a,x){return a+(x.body||'').length},0);
-    if(sig!==SC.sig[room]){SC.sig[room]=sig;SC.msgs[room]=r;if(room===SC.room)drawChat(false)}
+    var sig=r.length+'|'+(r.length?r[r.length-1].id:'')+'|'+r.reduce(function(a,x){return a+(x.body||'').length+(x.meta?JSON.stringify(x.meta).length:0)},0);
+    if(sig===SC.sig[room])return;
+    var pm=ME.role!=='owner'?api('POST','rpc/staff_my_txs',{p_room:room},{Prefer:'return=representation'}).then(function(x){SC.mine=SC.mine||{};(x||[]).forEach(function(o){SC.mine[o.txid]=o})}).catch(function(e){if(e&&e.message==='NOAUTH')throw e;console.error(e)}):Promise.resolve();
+    return pm.then(function(){SC.sig[room]=sig;SC.msgs[room]=r;if(room===SC.room)drawChat(false)});
   }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e)});
 }
 function showAtt(){
@@ -2911,14 +2919,15 @@ function fSecHTML(f,i,cs,own){
   if(i>0)h+='<div class="fsec"><div class="fsh"><span>รายการที่ '+(i+1)+'</span><button type="button" class="frm" onclick="fDel('+i+')" aria-label="ลบรายการ">'+ic('x',16)+'</button></div></div>';
   h+='<div class="fhd"><div class="fic" style="background:'+col+'33;color:'+col+'">'+ic(inc?'coin':'bag',28)+'</div><div><div class="fty">'+(inc?'รายรับ':'รายจ่าย')+'</div><div class="fam" id="fam_'+i+'">'+fAmt(f.amt)+'</div></div></div>';
   if(i===0&&f.scanning)h+='<div class="fscan">กำลังอ่านสลิป... กรอกเองไปก่อนได้เลย</div>';
-  h+='<label class="fl">วันที่บันทึก</label><div class="fdate"><span id="fdt_'+i+'">'+fDate(f.date)+'</span>'+ic('cal',24)+'<input type="date" max="'+bkToday()+'" value="'+esc(f.date)+'" onchange="fDateIn('+i+',this.value)"></div>';
-  h+='<label class="fl">ประเภทรายการ</label><div class="fseg"><button type="button" class="'+(inc?'on':'')+'" onclick="fTy('+i+',1)">'+ic('in',20)+'รับ</button><button type="button" class="'+(!inc?'on':'')+(own?'':' dis')+'" onclick="fTy('+i+',0)">'+ic('out',20)+'จ่าย</button></div>';
+  if(f.edit)h+='<div class="fscan">กำลังแก้ไขรายการ (แก้ได้ยอดเงิน รายละเอียด หมวดหมู่ · เหลือ '+(2-(+((SC.mine&&SC.mine[f.edit])||{}).n_edits||0))+' ครั้ง)</div>';
+  if(!f.edit){h+='<label class="fl">วันที่บันทึก</label><div class="fdate"><span id="fdt_'+i+'">'+fDate(f.date)+'</span>'+ic('cal',24)+'<input type="date" max="'+bkToday()+'" value="'+esc(f.date)+'" onchange="fDateIn('+i+',this.value)"></div>';
+  h+='<label class="fl">ประเภทรายการ</label><div class="fseg"><button type="button" class="'+(inc?'on':'')+'" onclick="fTy('+i+',1)">'+ic('in',20)+'รับ</button><button type="button" class="'+(!inc?'on':'')+(own?'':' dis')+'" onclick="fTy('+i+',0)">'+ic('out',20)+'จ่าย</button></div>';}
   h+='<label class="fl">ยอดเงิน</label><input class="fin" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(f.amt)+'" placeholder="0" oninput="fAmtIn('+i+',this.value)">';
   h+='<label class="fl">รายละเอียด</label><input class="fin nm" type="text" value="'+esc(f.name)+'" placeholder="ชื่อรายการ" oninput="fNameIn('+i+',this.value)">';
   h+='<label class="fl">หมวดหมู่</label><button type="button" class="fsel" onclick="fCat('+i+')"><span class="ft" style="background:'+col+'">'+ic(inc?'coin':'bag',24)+'</span><b>'+esc(f.cat||'เลือกหมวดหมู่')+'</b><span class="ch">'+ic('chev',24)+'</span></button>';
-  h+='<label class="fl">บันทึกที่กระเป๋า</label>';
+  if(!f.edit){h+='<label class="fl">บันทึกที่กระเป๋า</label>';
   if(!cs.length)h+='<div class="fwarn" style="display:block">ห้องนี้ยังไม่มีบัญชี กรุณาแจ้งเจ้าของระบบ</div>';
-  else h+='<div class="fsel"><span class="ft" style="background:#5e9a7a">'+ic('coin',24)+'</span><div><b>'+esc(f.accName||'เลือกกระเป๋า')+'</b>'+(bal!=null?'<small>'+fAmt(bal)+'</small>':'')+'</div>'+(cs.length>1?'<span class="ch">'+ic('chev',24)+'</span><select onchange="fAcc('+i+',this.value)"><option value="">เลือกกระเป๋า</option>'+opts+'</select>':'')+'</div>';
+  else h+='<div class="fsel"><span class="ft" style="background:#5e9a7a">'+ic('coin',24)+'</span><div><b>'+esc(f.accName||'เลือกกระเป๋า')+'</b>'+(bal!=null?'<small>'+fAmt(bal)+'</small>':'')+'</div>'+(cs.length>1?'<span class="ch">'+ic('chev',24)+'</span><select onchange="fAcc('+i+',this.value)"><option value="">เลือกกระเป๋า</option>'+opts+'</select>':'')+'</div>';}
   if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดของวันนี้</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดของวันหลังบันทึก</span><b id="fr_'+i+'"></b></div></div>';
   h+='<div class="fwarn" id="fw_'+i+'"></div>';
   return h;
@@ -2931,14 +2940,37 @@ function drawForm(force){
   if(!force&&a&&a!==document.body&&el.contains(a))return;
   var own=ME.role==='owner',cs=accCands(SC.room);
   var h=botRow()+'<div class="fcard">'+fs.map(function(f,i){return fSecHTML(f,i,cs,own)}).join('');
-  h+='<button type="button" class="fadd" onclick="fAdd()">'+ic('plus',22)+'เพิ่มรายการ</button>';
+  h+=fs[0].edit?'':'<button type="button" class="fadd" onclick="fAdd()">'+ic('plus',22)+'เพิ่มรายการ</button>';
   h+='<div class="fact"><button type="button" class="btn o fcc" onclick="fCancel()">ยกเลิก</button><button type="button" class="btn fcf" id="fcf" onclick="fConfirm()">'+ic('check',24)+'ยืนยัน</button></div></div>';
   el.innerHTML=h;fSum();
+}
+function sEdit(tid){
+  var room=SC.room,o=SC.mine&&SC.mine[tid];if(!o)return;
+  if((+o.n_edits||0)>=2){toast('รายการนี้แก้ไขครบ 2 ครั้งแล้ว');return}
+  if(SC.forms[room]&&SC.forms[room].length){toast('กรอกฟอร์มที่เปิดอยู่ให้เสร็จก่อน หรือกดยกเลิก');return}
+  var f=fNew(room,{type:'inc',amt:o.amt,date:o.d,time:o.tm||'',name:o.nm,cat:o.cat||''});
+  f.edit=tid;SC.forms[room]=[f];drawForm(true);fScroll();
+}
+function fEditConfirm(room,f){
+  var amt=parseFloat(f.amt),nm=String(f.name||'').trim();
+  if(!(amt>0)){toast('กรุณาใส่ยอดเงิน',3200);return}
+  if(!nm){toast('กรุณาใส่รายละเอียด',3200);return}
+  setBusy(true);fBusyBtn(true);
+  api('POST','rpc/staff_edit_tx',{p_tx:f.edit,p_name:nm,p_amount:amt,p_category:f.cat||''},{Prefer:'return=representation'}).then(function(r){
+    if(r&&r.status==='ok'){SC.forms[room]=null;SC.sig[room]='';toast('แก้ไขรายการแล้ว เหลืออีก '+r.left+' ครั้ง',3500);return}
+    toast((r&&r.msg)||'แก้ไขไม่สำเร็จ',4500);
+  }).catch(function(e){
+    if(e&&e.message==='NOAUTH')return;
+    console.error(e);toast('แก้ไขไม่สำเร็จ: '+String((e&&e.message)||'').slice(0,120),5000);
+  }).then(function(){
+    setBusy(false);fBusyBtn(false);drawForm(true);pollRoom(room).then(function(){drawChat(true)});
+  });
 }
 function fBusyBtn(on){var b=$('fcf');if(b){b.disabled=!!on;b.style.opacity=on?.6:1}}
 function fConfirm(){
   if(SC.busy)return;
   var room=SC.room,fs=SC.forms[room];if(!fs||!fs.length)return;
+  if(fs[0].edit)return fEditConfirm(room,fs[0]);
   var td=bkToday(),err='';
   fs.forEach(function(f,i){
     if(err)return;
@@ -3147,7 +3179,7 @@ function chatInner(){
 var OCOPEN='';
 function ocTog(el,tid){OCOPEN=(OCOPEN===tid)?'':tid;var all=document.querySelectorAll('.oc.tg');for(var i=0;i<all.length;i++)all[i].classList.toggle('open',!!OCOPEN&&all[i].getAttribute('data-tid')===OCOPEN)}
 function cardHTML(c){
-  var inc=c.type==='inc',own=ME.role==='owner',amt=(inc?'+':'−')+'฿'+money(c.amt),tg=own&&c.tid;
+  var inc=c.type==='inc',own=ME.role==='owner',amt=(inc?'+':'−')+'฿'+money(c.amt),tg=(own&&c.tid&&S.tx.some(function(t){return t.id===c.tid}))||(!own&&c.tid&&SC.mine&&SC.mine[c.tid]);
   return '<div class="oc'+(tg?' tg'+(OCOPEN===c.tid?' open':''):'')+'"'+(tg?' data-tid="'+esc(c.tid)+'" onclick="ocTog(this,\''+esc(c.tid)+'\')"':'')+'><div class="och"><span>บันทึกยอด</span><span class="ocd">'+dth(c.date)+(c.time?' · '+esc(c.time)+' น.':'')+'</span></div><div class="ocb">'+
   '<div class="oct"><div><div class="ocz">บันทึก 1 รายการสำเร็จ!</div><div class="ocs">'+(inc?'รายรับ':'รายจ่าย')+'</div></div></div>'+
   '<div class="ocl"></div><div class="ocr"><span class="ocg">1 รายการ</span><b class="oca '+(inc?'inc':'exp')+'">'+amt+'</b></div>'+
@@ -3156,6 +3188,7 @@ function cardHTML(c){
   (c.bal==null?'':'<div class="ocl"></div><div class="ocr"><span class="ocg">บัญชี</span><span style="text-align:right"><b>'+esc(c.acc)+'</b><br><span class="ocbal">เหลือ ฿'+money(c.bal)+'</span></span></div>')+
   (c.warn?'<div class="ccw">'+esc(c.warn)+'</div>':'')+
   (own?'<div class="ocx" onclick="event.stopPropagation()"><div class="ocl"></div><div class="cck">'+(c.tid?'<button class="btn o s" onclick="ocEdit(\''+c.tid+'\')">แก้ไข</button><button class="btn d s" onclick="ocDel(\''+c.tid+'\')">ลบ</button>':'')+'<button class="btn o s" onclick="go(\'hist\')">ดูรายการ ›</button></div></div>':'')+
+  (!own&&tg?'<div class="ocx" onclick="event.stopPropagation()"><div class="ocl"></div><div class="cck">'+((+SC.mine[c.tid].n_edits||0)<2?'<button class="btn o s" onclick="sEdit(\''+esc(c.tid)+'\')">แก้ไข (เหลือ '+(2-(+SC.mine[c.tid].n_edits||0))+' ครั้ง)</button>':'<span class="ocg">แก้ไขครบ 2 ครั้งแล้ว</span>')+'</div></div>':'')+
   '</div></div>';
 }
 function dayTotal(accId,date){var t=0;S.tx.forEach(function(x){if(x.acc===accId&&x.date===date)t+=x.type==='inc'?+x.amt:-x.amt});return Math.round(t*100)/100}
