@@ -235,7 +235,7 @@ body.staff .side,body.staff .top,body.staff .bnav,body.staff main{display:none!i
 .spend{font-size:13px;color:#9a6b00;background:#fff3d6;border-radius:10px;padding:4px 12px;margin-bottom:6px}.spend:empty{display:none}
 .sslot{display:flex;align-items:center;gap:12px;border:1.5px dashed #cfe5f8;border-radius:14px;padding:8px 12px;margin:6px 0;font-size:13px;color:var(--mute)}
 .sslot.has{border-style:solid;border-color:#8ec5f0;background:#f3f9ff;color:var(--text)}.sslot img{width:48px;height:48px;object-fit:cover;border-radius:10px}.sslot div{flex:1}
-.sclip{cursor:pointer;margin:0}
+.sclip{cursor:pointer;margin:0}.sslot.has{flex-wrap:wrap}.athumbs{display:flex;gap:10px;flex-wrap:wrap;flex:1}.athumbs .at{position:relative}.athumbs .at button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:99px;border:0;background:var(--exp);color:#fff;font-size:13px;line-height:22px;padding:0;cursor:pointer}.mb .ims{display:flex;gap:6px;flex-wrap:wrap}.rbanner{margin:0 16px 8px;font-size:13px;color:#2a78b8;background:#e3f2ff;border-radius:12px;padding:6px 12px}.shint{max-height:38vh;overflow:auto}
 .srow{display:flex;gap:8px;align-items:flex-end}.srow textarea{min-height:44px;max-height:120px;flex:1;resize:none}
 /* ---- ห้องแชทบันทึกยอด (เจ้าของ/พนักงาน) ---- */
 .ochat{display:flex;flex-direction:column;height:calc(100vh - 300px);min-height:460px;max-width:820px;background:var(--bg);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 4px 24px rgba(90,110,150,.07)}
@@ -2099,7 +2099,7 @@ function rBnk(){
 var ME={role:'',id:'',name:''};
 var ROOMS={web:{t:'บันทึกยอดเว็บ',ch:'web'},chat:{t:'บันทึกยอดแชท',ch:'chat'}};
 var WAIT_MS=180000;
-var SC={room:'web',msgs:{web:[],chat:[]},sig:{web:'',chat:''},aliases:[],pt:null,tk:null,busy:false,att:null,pend:{web:null,chat:null},pimg:{web:null,chat:null},local:{},stat:'',loaded:false,aerr:''};
+var SC={room:'web',msgs:{web:[],chat:[]},sig:{web:'',chat:''},aliases:[],pt:null,tk:null,busy:false,att:[],dr:{},pend:{web:null,chat:null},pimg:{web:null,chat:null},local:{},stat:'',loaded:false,aerr:''};
 var UNITS=['วัน','เดือน','ปี','สัปดาห์','อาทิตย์','ชม.','ชั่วโมง','คืน','ครั้ง','ชิ้น','เครื่อง','จอ','โปรไฟล์','ไอดี','id','user','คน','ล็อต'];
 var FILLW=['เวลา','วันที่','บัญชี','น.','น','ที่'];
 function escRe(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
@@ -2238,6 +2238,23 @@ function ocrCanvas(o,prog){
   .then(function(res){return worker.terminate().then(function(){return res})})
   .then(function(res){var tx=(res&&res.data&&res.data.text)||'';return{text:tx,p:parseSlip(tx)}});
 }
+function ocrMulti(bigs,prog){
+  var best=null,i=0;
+  function next(){
+    if(i>=bigs.length)return best?Promise.resolve(best):Promise.reject(new Error('OCR'));
+    var k=i++;
+    return ocrCanvas(bigs[k],function(p){if(prog)prog(p,k+1,bigs.length)}).then(function(r){
+      if(!best||(!best.p.amount&&r.p.amount))best=r;
+      return (best.p.amount&&best.p.time)?best:next();
+    }).catch(function(){return next()});
+  }
+  return next();
+}
+function mkSlip(paths,pres){
+  return{path:paths.length===1?paths[0]:JSON.stringify(paths),paths:paths,smalls:pres.map(function(x){return x.small}),bigs:pres.map(function(x){return x.big}),ocrP:null,until:Date.now()+WAIT_MS};
+}
+function ocrProg(room){return function(p,k,n){setStat('กำลังอ่านสลิป '+(n>1?k+'/'+n+' ':'')+p+'%',room)}}
+function imgList(v){if(!v)return[];if(String(v).charAt(0)==='['){try{var a=JSON.parse(v);return Array.isArray(a)?a:[]}catch(e){return[]}}return[v]}
 function stUp(path,dataUrl){
   return Promise.all([token(),fetch(dataUrl).then(function(r){return r.blob()})]).then(function(a){
     return fetch(SB.url+'/storage/v1/object/slips/'+path,{method:'POST',headers:stHdr(a[0],{'Content-Type':'image/jpeg'}),body:a[1]});
@@ -2256,7 +2273,7 @@ function startStaff(){
   document.body.classList.add('staff');
   $('login').style.display='none';
   var el=$('staffApp');el.style.display='flex';
-  SC.oday='';SC.room='web';SC.msgs={web:[],chat:[]};SC.sig={web:'',chat:''};SC.pend={web:null,chat:null};SC.pimg={web:null,chat:null};SC.att=null;SC.busy=false;SC.stat='';
+  SC.oday='';SC.room='web';SC.msgs={web:[],chat:[]};SC.sig={web:'',chat:''};SC.pend={web:null,chat:null};SC.pimg={web:null,chat:null};SC.att=[];SC.dr={};SC.busy=false;SC.stat='';
   drawShell();
   loadAliases().then(function(){drawHint()});
   pollRoom('web');pollRoom('chat');
@@ -2281,93 +2298,66 @@ function drawShell(){
   drawTabs();showAtt();drawHint();drawChat(true);
 }
 function drawTabs(){
-  $('stabs').innerHTML=['web','chat'].map(function(r){return '<button class="'+(SC.room===r?'on':'')+'" onclick="setRoom(\''+r+'\')">'+ROOMS[r].t+'</button>'}).join('');
+  $('stabs').innerHTML=['web','chat'].map(function(r){return '<button class="'+(SC.room===r?'on':'')+'" onclick="setRoom(\''+r+'\')">'+(r==='web'?'🌐 ':'💬 ')+ROOMS[r].t+'</button>'}).join('');
 }
 function drawHint(){
   var b=$('shintb');if(!b)return;
   var own=ME.role==='owner';
-  if(SC.aerr&&!own){b.innerHTML='<p class="exp">'+esc(SC.aerr)+'</p>';return}
   var ex=exampleFor(SC.room),cs=accCands(SC.room);
-  b.innerHTML='<p><b>พิมพ์เหมือนแชทในไลน์ได้เลย</b> ขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' ตามด้วยยอด ชื่อรายการ และบัญชี ลำดับคำไม่ตายตัว</p>'+
-  '<p><b>ตัวอย่าง</b><br>'+esc(ex.full)+'<br>'+esc(ex.short)+' (ไม่ใส่ยอด = ใช้ยอดจากสลิป)</p>'+
-  '<p>• ต้องแนบสลิปทุกครั้ง ส่งสลิปก่อนหรือหลังคำสั่งก็ได้ ภายใน 3 นาที<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
-  '<p><b>บัญชีห้องนี้:</b> '+(cs.length?esc(cs.map(function(c){return c.name}).join(', ')):'-')+(cs.length===1?' (มีบัญชีเดียว ไม่ต้องพิมพ์ชื่อบัญชี)':'')+'</p>';
-}
-function setRoom(r){SC.room=r;drawTabs();drawHint();drawChat(true);pollRoom(r);pendTick()}
-function bubble(m){
-  var me=m.sender_id===ME.id&&m.role==='staff',cls='mb'+(m.role==='bot'?' bot':'')+(me?' me':'');
-  if(m.role==='bot'){var b=m.body||'';cls+=(b.charAt(0)==='✓'||b.indexOf('💰')===0)?' ok':b.charAt(0)==='❌'?' no':b.charAt(0)==='⚠'?' wn':''}
-  var nm=m.role==='bot'?'ผู้ช่วย'+(m.to_user?' (ถึงคุณคนเดียว)':''):(me?'คุณ':esc(m.sender_name||'พนักงาน'));
-  var img=m.image?(SC.local[m.image]?'<img src="'+SC.local[m.image]+'">':'<div class="mimg">📎 แนบสลิปแล้ว</div>'):'';
-  var tm=m.created_at?bkHM(new Date(m.created_at)):'';
-  return '<div class="'+cls+'"><div class="mn">'+nm+'</div>'+img+(m.card?cardHTML(m.card):(m.body?'<div class="mt">'+esc(m.body)+'</div>':''))+'<div class="mtm">'+tm+'</div></div>';
-}
-function drawChat(force){
-  var el=$('smsgs');if(!el)return;
-  var L=SC.msgs[SC.room]||[],near=el.scrollHeight-el.scrollTop-el.clientHeight<90;
-  el.innerHTML=L.length?L.map(bubble).join(''):'<div class="empty">ยังไม่มีข้อความของวันนี้ในห้องนี้</div>';
-  if(force||near)el.scrollTop=el.scrollHeight;
-}
-function pollRoom(room){
-  if(ME.role==='owner')return Promise.resolve();
-  var st=encodeURIComponent(bkToday()+'T00:00:00+07:00');
-  return api('GET','chat_messages?select=id,role,sender_id,sender_name,body,image,to_user,created_at&room=eq.'+room+'&created_at=gte.'+st+'&order=created_at.asc&limit=400').then(function(r){
-    r=r||[];
-    var sig=r.length+'|'+(r.length?r[r.length-1].id:'')+'|'+r.reduce(function(a,x){return a+(x.body||'').length},0);
-    if(sig!==SC.sig[room]){SC.sig[room]=sig;SC.msgs[room]=r;if(room===SC.room)drawChat(false)}
-  }).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e)});
+  var ban=$('rbanner');if(ban)ban.innerHTML='ห้องที่เปิดอยู่: <b>'+ROOMS[SC.room].t+'</b> · ใช้ได้เฉพาะบัญชีช่องทาง'+(SC.room==='web'?'เว็บไซต์':'แชท');
+  var ph=$('sx');if(ph)ph.placeholder='พิมพ์ เช่น '+ex.full;
+  b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
+  '<p><b>พิมพ์เหมือนแชทในไลน์ได้เลย</b> ขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' ตามด้วยยอด ชื่อรายการ และบัญชี ลำดับคำไม่ตายตัว</p>'+
+  '<p><b>ตัวอย่างห้อง'+(SC.room==='web'?'เว็บไซต์':'แชท')+'</b><br>'+esc(ex.full)+'<br>'+esc(ex.short)+' (ไม่ใส่ยอด = ใช้ยอดจากสลิป)</p>'+
+  '<p>• ต้องแนบสลิปทุกครั้ง (แนบได้สูงสุด '+MAXIMG+' รูป) ส่งสลิปก่อนหรือหลังคำสั่งก็ได้ ภายใน 3 นาที<br>• ไม่ใส่เวลา = ใช้เวลาจากสลิป ไม่ใส่วันที่ = วันที่ส่ง (พิมพ์ เช่น 18/12 ได้)<br>• ถ้ายอดไม่ตรงสลิปหรือรายการซ้ำ ระบบจะแย้ง พิมพ์ซ้ำต่อท้ายว่า “ยืนยัน” ถ้าแน่ใจ'+(own?'<br>• คำท้ายสุดที่ตรงกับชื่อหมวดหมู่ (เช่น เคลม) จะถูกใช้เป็นหมวดหมู่ ถ้าไม่ตรงจะเก็บไว้ในชื่อรายการ':'')+'</p>'+
+  '<p><b>บัญชีห้องนี้:</b> '+(cs.length?esc(cs.map(function(c){return c.name}).join(', ')):'ยังไม่มี (แจ้งเจ้าของระบบให้ตั้งตัวย่อบัญชี)')+(cs.length===1?' (มีบัญชีเดียว ไม่ต้องพิมพ์ชื่อบัญชี)':'')+'</p>';
 }
 function showAtt(){
   var el=$('satt');if(!el)return;
-  if(SC.att){
-    var u=URL.createObjectURL(SC.att);
+  var A=SC.att||[];
+  if(A.length){
     el.className='sslot has';
-    el.innerHTML='<img src="'+u+'"><div><b>แนบสลิปแล้ว</b><br><small>กด “ส่ง” เพื่อส่งพร้อมข้อความ</small></div><button class="btn d s" onclick="staffClearAtt()">เอาออก</button>';
+    el.innerHTML='<div class="athumbs">'+A.map(function(f,i){return '<div class="at"><img src="'+URL.createObjectURL(f)+'"><button type="button" onclick="staffClearAtt('+i+')">×</button></div>'}).join('')+'</div><div><b>แนบสลิป '+A.length+' / '+MAXIMG+' รูป</b><br><small>กด “ส่ง” เพื่อส่งพร้อมข้อความ</small></div>'+(A.length<MAXIMG?'<button class="btn o s" type="button" onclick="staffOpenFile()">+ เพิ่มรูป</button>':'');
   }else{
     el.className='sslot';
-    el.innerHTML='<label class="btn o s sclip">📎 แนบสลิป<input type="file" accept="image/*" hidden onchange="staffPick(this)"></label><span>ช่องแนบสลิป — ยังไม่มีรูป</span>';
+    el.innerHTML='<button class="btn o s sclip" type="button" onclick="staffOpenFile()">📎 แนบสลิป (ได้สูงสุด '+MAXIMG+' รูป)</button><span>ยังไม่มีรูป</span>';
   }
 }
-function staffPick(inp){var f=inp.files&&inp.files[0];if(!f)return;if(f.type.indexOf('image/')!==0){toast('กรุณาเลือกไฟล์รูปภาพ');inp.value='';return}SC.att=f;showAtt()}
-function staffClearAtt(){SC.att=null;showAtt()}
-function setStat(t,room){SC.stat=t||'';var el=$('sstat');if(el)el.textContent=(!t||(room&&room!==SC.room))?'':t}
-function setBusy(on){SC.busy=!!on;var b=$('ssend');if(b){b.disabled=!!on;b.style.opacity=on?.6:1}}
-
-/* ---------- ส่งข้อความ + ประมวลผล ---------- */
-function postMsg(room,role,body,image,toUser,card){
-  if(ME.role==='owner'){
-    ocPush(room,{id:uid(),role:role,sender_id:role==='staff'?ME.id:null,sender_name:role==='bot'?'ผู้ช่วย':ME.name,body:body||'',image:image||null,card:card||null,created_at:new Date().toISOString()});
-    return Promise.resolve();
-  }
-  var row={room:room,role:role,sender_id:role==='staff'?ME.id:null,sender_name:role==='bot'?'ผู้ช่วย':ME.name,body:body||'',image:image||null,to_user:toUser||null};
-  return api('POST','chat_messages',row);
+function staffOpenFile(){var i=$('sfile');if(i){i.value='';i.click()}}
+function staffPick(inp){
+  var fs=Array.prototype.slice.call(inp.files||[]);if(!fs.length)return;
+  var bad=fs.some(function(f){return f.type&&f.type.indexOf('image/')!==0});
+  fs=fs.filter(function(f){return !f.type||f.type.indexOf('image/')===0});
+  inp.value='';
+  if(!fs.length){toast('กรุณาเลือกไฟล์รูปภาพ');return}
+  var room=MAXIMG-SC.att.length;
+  if(room<=0){toast('แนบได้สูงสุด '+MAXIMG+' รูป');return}
+  var over=fs.length>room;
+  SC.att=SC.att.concat(fs.slice(0,room));showAtt();
+  if(over)toast('แนบได้สูงสุด '+MAXIMG+' รูป ระบบเพิ่มให้เท่าที่ได้');else if(bad)toast('ข้ามไฟล์ที่ไม่ใช่รูปภาพ');
 }
-function botPriv(room,text){return postMsg(room,'bot',text,null,ME.id).then(function(){return pollRoom(room)})}
+function staffClearAtt(i){if(i==null)SC.att=[];else SC.att.splice(i,1);showAtt()}
 function staffSend(){
   if(SC.busy)return;
-  var room=SC.room,txt=$('sx').value.trim(),att=SC.att;
-  if(!txt&&!att)return;
+  var room=SC.room,txt=$('sx').value.trim(),att=SC.att.slice();
+  if(!txt&&!att.length)return;
   setBusy(true);
   var cmd=null,slip=null;
   if(txt)cmd=parseCmd(txt,room);
   var step=Promise.resolve();
-  if(att){
+  if(att.length){
     setStat('กำลังเตรียมรูปสลิป...',room);
-    step=prepSlip(att).then(function(pre){
+    step=Promise.all(att.map(prepSlip)).then(function(pres){
       if(ME.role==='owner'){
-        var key='local:'+uid();SC.local[key]=pre.small;
-        slip={path:key,small:pre.small,big:pre.big,ocrP:null,until:Date.now()+WAIT_MS};
-        return;
+        var keys=pres.map(function(pre){var k='local:'+uid();SC.local[k]=pre.small;return k});
+        slip=mkSlip(keys,pres);return;
       }
-      return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){
-        SC.local[path]=pre.small;
-        slip={path:path,small:pre.small,big:pre.big,ocrP:null,until:Date.now()+WAIT_MS};
-      });
+      return Promise.all(pres.map(function(pre){return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){SC.local[path]=pre.small;return path})})).then(function(paths){slip=mkSlip(paths,pres)});
     });
   }
   step.then(function(){return postMsg(room,'staff',txt,slip&&slip.path)})
   .then(function(){
-    $('sx').value='';SC.att=null;showAtt();setStat('',room);
+    $('sx').value='';SC.att=[];showAtt();setStat('',room);
     pollRoom(room);
     return handleMsg(room,cmd,slip);
   })
@@ -2395,7 +2385,7 @@ function handleMsg(room,cmd,slip){
   if(slip){
     if(pend){SC.pend[room]=null;return recordNow(room,pend.cmd,slip)}
     SC.pimg[room]=slip;
-    slip.ocrP=ocrCanvas(slip.big,function(p){setStat('กำลังอ่านสลิป '+p+'%',room)});
+    slip.ocrP=ocrMulti(slip.bigs,ocrProg(room));
     slip.ocrP.catch(function(){});
     return botPriv(room,'📎 รับสลิปแล้ว รอคำสั่งภายใน 3 นาที เช่น\n'+exampleFor(room).short);
   }
@@ -2403,7 +2393,7 @@ function handleMsg(room,cmd,slip){
 }
 function recordNow(room,cmd,slip){
   setStat('กำลังอ่านสลิป...',room);
-  if(!slip.ocrP)slip.ocrP=ocrCanvas(slip.big,function(p){setStat('กำลังอ่านสลิป '+p+'%',room)});
+  if(!slip.ocrP)slip.ocrP=ocrMulti(slip.bigs,ocrProg(room));
   return slip.ocrP.catch(function(){return{text:'',p:{amount:0,alts:[],date:'',time:'',memo:''},fail:true}}).then(function(o){
     setStat('',room);
     var p=o.p,hold=function(msg){slip.until=Date.now()+WAIT_MS;SC.pimg[room]=slip;return botPriv(room,msg+'\n\n(เก็บสลิปไว้ให้อีก 3 นาที พิมพ์คำสั่งใหม่ได้เลย ไม่ต้องส่งรูปซ้ำ)')};
@@ -2469,7 +2459,7 @@ function rStaffLog(){
   }).catch(function(e){if(e&&e.message==='NOAUTH')return;var el=$('svbody');if(el)el.innerHTML='<div class="empty">โหลดไม่สำเร็จ (ยังไม่ได้รันไฟล์ 01-staff-chat.sql ใช่หรือไม่?)</div>'});
 }
 function svRefresh(){pull().then(function(){toast('ดึงรายการล่าสุดแล้ว')}).catch(fail)}
-function viewChatImg(path){resolveImg(path).then(function(im){modal('<div class="vimgs"><img src="'+im+'"></div><div class="acts"><button class="btn o" onclick="closeM()">ปิด</button></div>')}).catch(function(e){fail(e)})}
+function viewChatImg(path){Promise.all(imgList(path).map(resolveImg)).then(function(ims){modal('<div class="vimgs">'+ims.map(function(im){return '<img src="'+im+'">'}).join('')+'</div><div class="acts"><button class="btn o" onclick="closeM()">ปิด</button></div>')}).catch(function(e){fail(e)})}
 
 /* ========== ฝั่งเจ้าของ: ตัวย่อ / พนักงาน ========== */
 var AB={all:[],staff:[]};
@@ -2586,7 +2576,8 @@ function findAccIn(tokens,cands){
 
 function chatInner(){
   return '<div class="stabs" id="stabs"></div>'+
-  '<details class="shint" id="shint"><summary>วิธีพิมพ์ (กดเพื่อดู)</summary><div id="shintb"></div></details>'+
+  '<div class="rbanner" id="rbanner"></div><input id="sfile" type="file" accept="image/*" multiple style="display:none" onchange="staffPick(this)">'+
+  '<details class="shint" id="shint" open><summary>ตัวอย่างการพิมพ์ (กดเพื่อซ่อน/แสดง)</summary><div id="shintb"></div></details>'+
   '<div class="smsgs" id="smsgs"></div>'+
   '<div class="scmp"><div id="sstat" class="sstat"></div><div id="spend" class="spend"></div>'+
   '<div class="sslot" id="satt"></div>'+
@@ -2621,7 +2612,7 @@ function ownerSave(room,cmd,slip,v,hold){
     var row={id:o.id,tx_date:o.date,type:type,name:o.name,category:o.cat,amount:o.amt,note:o.note,channel:o.ch,account_id:o.acc};
     if(hasTime)row.tx_time=o.time||null;
     if(hasCost){row.qty=o.qty;row.cost=o.cost}
-    return putImgs(o.id,[slip.small]).then(function(img){row.image=img;return api('POST','transactions',row)}).then(function(){
+    return putImgs(o.id,slip.smalls).then(function(img){row.image=img;return api('POST','transactions',row)}).then(function(){
       setStat('',room);
       S.tx.unshift(o);cache();audTx(false,null,o);autoSnap('อัตโนมัติ','auto');
       lastAcc=o.acc;SC.pimg[room]=null;SC.pend[room]=null;
