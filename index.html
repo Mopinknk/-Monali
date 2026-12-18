@@ -2400,6 +2400,65 @@ function rtStart(){
   }).catch(function(){});
 }
 
+/* ---------- สแกนสลิปทันทีที่แนบ + หน้าตรวจเช็กก่อนส่ง ---------- */
+function scanKey(att){return (att||[]).map(function(f){return f.name+':'+f.size+':'+f.lastModified}).join('|')}
+function scanPres(att){var sc=SC.scan;if(sc&&sc.pres&&sc.key===scanKey(att))return sc.pres;return Promise.all(att.map(prepSlip))}
+function scanAtt(){
+  var att=SC.att||[];
+  if(!att.length){SC.scan=null;return}
+  var key=scanKey(att);
+  if(SC.scan&&SC.scan.key===key)return;
+  var sc={key:key,res:null,smalls:[],auto:(SC.scan&&SC.scan.auto)||{qa:'',qd:'',qt:''}};
+  SC.scan=sc;
+  setStat('กำลังอ่านสลิป...',SC.room);
+  sc.pres=Promise.all(att.map(prepSlip));
+  sc.pres.catch(function(){});
+  sc.ocr=sc.pres.then(function(pres){sc.smalls=pres.map(function(x){return x.small});return ocrMulti(pres.map(function(x){return x.big}),ocrProg(SC.room))});
+  sc.done=sc.ocr.then(function(r){sc.res=r},function(){sc.res={p:null,fail:true}}).then(function(){if(SC.scan===sc)applyScan(sc)});
+}
+function applyScan(sc){
+  setStat('',SC.room);
+  var p=sc.res&&sc.res.p;
+  if(!p){toast('อ่านสลิปไม่สำเร็จ กรุณากรอกยอดเอง');return}
+  function put(id,v,k){var el=$(id);if(!el||!v)return;if(!el.value||el.value===sc.auto[k]){el.value=v;sc.auto[k]=v}}
+  put('qa',p.amount?String(p.amount):'','qa');
+  put('qd',(/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')&&p.date<=bkToday())?p.date:'','qd');
+  put('qt',/^\d{2}:\d{2}$/.test(p.time||'')?p.time:'','qt');
+  toast(p.amount?'อ่านสลิปแล้ว ตรวจยอด วันที่ เวลา ก่อนกดส่ง':'อ่านยอดจากสลิปไม่ได้ กรุณากรอกยอดเอง');
+}
+function rvDone(ok){var el=$('rvsheet');if(el)el.parentNode.removeChild(el);var f=SC.rvRes;SC.rvRes=null;if(f)f(!!ok)}
+function reviewSend(room,cmd,att){
+  return new Promise(function(resolve){
+    if(att.length&&!(SC.scan&&SC.scan.key===scanKey(att))){SC.att=att.slice();scanAtt()}
+    var sc=att.length?SC.scan:null;
+    var wait=Promise.resolve();
+    if(sc&&!sc.res){setStat('กำลังอ่านสลิป...',room);wait=sc.done}
+    wait.then(function(){
+      setStat('',room);
+      var p=(sc&&sc.res&&sc.res.p)||null,warns=[],own=ME.role==='owner';
+      var amt=cmd.amount!=null?cmd.amount:((p&&p.amount)||0);
+      var seen=p?[p.amount].concat(p.alts||[]).filter(Boolean):[];
+      if(att.length&&!p)warns.push('อ่านสลิปไม่สำเร็จ กรุณาตรวจยอดด้วยตัวเอง');
+      if(!amt)warns.push('ไม่พบยอดเงิน ให้ยกเลิกแล้วกรอกยอดก่อน');
+      if(cmd.amount!=null&&seen.length&&!cmd.force&&!seen.some(function(v){return Math.abs(v-cmd.amount)<0.005}))warns.push('ยอดที่กรอก ฿'+money(cmd.amount)+' ไม่ตรงกับสลิป ฿'+money(p.amount));
+      var today=bkToday(),date=cmd.date||today,time=(p&&p.time)||cmd.time||bkHM();
+      if(p&&p.date&&p.date!==date)warns.push('วันที่ในสลิปคือ '+dth(p.date)+' ไม่ตรงกับวันที่บันทึก');
+      if(p&&p.time&&cmd.time&&cmd.time!==p.time)warns.push('เวลาในสลิปคือ '+p.time+' ระบบจะใช้ตามสลิป');
+      var inc=cmd.type==='inc',sm=sc&&sc.smalls||[];
+      var th=sm.length?'<div class="athumbs" style="display:flex;gap:8px;margin:8px 0">'+sm.map(function(u){return '<img src="'+u+'" style="width:64px;height:64px;object-fit:cover;border-radius:10px">'}).join('')+'</div>':'<div class="ocg" style="margin:6px 0">ไม่ได้แนบสลิป</div>';
+      function row(a,b){return '<div class="ocr" style="padding:6px 0"><span class="ocg">'+a+'</span><b style="text-align:right">'+esc(b)+'</b></div>'}
+      var el=document.createElement('div');el.id='rvsheet';el.className='qsheet on';
+      el.innerHTML='<div class="qsb"><div class="qsh"><b>ตรวจสอบก่อนบันทึก</b></div><div class="qsl" style="padding:10px 18px">'+
+        '<div class="ocr"><span class="ocg">'+(inc?'รายรับ':'รายจ่าย')+'</span><b class="oca '+(inc?'inc':'exp')+'" style="font-size:26px">'+(amt?(inc?'+':'−')+'฿'+money(amt):'-')+'</b></div>'+
+        '<div class="ocl"></div>'+row('รายการ',cmd.name)+row('หมวดหมู่',cmd.category||'-')+row('บัญชี',cmd.accName)+row('วันที่',dth(date))+row('เวลา',time+' น.')+
+        th+(warns.length?'<div class="ccw">'+warns.map(esc).join('<br>')+'</div>':'')+
+        '</div><div style="display:flex;gap:10px;padding:10px 18px 16px"><button type="button" class="btn o" style="flex:1" onclick="rvDone(false)">ยกเลิก</button><button type="button" class="btn" style="flex:1.4"'+(amt?'':' disabled')+' onclick="rvDone(true)">ยืนยันและส่ง</button></div></div>';
+      document.body.appendChild(el);
+      SC.rvRes=resolve;
+    }).catch(function(){resolve(true)});
+  });
+}
+
 /* ---------- หน้าจอห้องแชท ---------- */
 function drawShell(){
   $('staffApp').innerHTML=
@@ -2465,7 +2524,7 @@ function setRoom(r){
   SC.room=r;
   var d=SC.dr[r]||{t:'',a:[]};
   if(sx){sx.value=d.t}if($('qi')){$('qi').value=d.qi||'';$('qa').value=d.qa||''}
-  SC.att=d.a;setStat('');
+  SC.att=d.a;setStat('');scanAtt();
   drawTabs();showAtt();drawQuick();drawHint();drawChat(true);pollRoom(r);pendTick();
 }
 function msgCard(m){var b=m.body||'';if(b.indexOf('CARD:')!==0)return null;try{return JSON.parse(b.slice(5))}catch(e){return null}}
@@ -2518,10 +2577,10 @@ function staffPick(inp){
   var room=MAXIMG-SC.att.length;
   if(room<=0){toast('แนบได้สูงสุด '+MAXIMG+' รูป');return}
   var over=fs.length>room;
-  SC.att=SC.att.concat(fs.slice(0,room));showAtt();
+  SC.att=SC.att.concat(fs.slice(0,room));showAtt();scanAtt();
   if(over)toast('แนบได้สูงสุด '+MAXIMG+' รูป ระบบเพิ่มให้เท่าที่ได้');else if(bad)toast('ข้ามไฟล์ที่ไม่ใช่รูปภาพ');
 }
-function staffClearAtt(i){if(i==null)SC.att=[];else SC.att.splice(i,1);showAtt()}
+function staffClearAtt(i){if(i==null)SC.att=[];else SC.att.splice(i,1);showAtt();scanAtt()}
 function setStat(t,room){SC.stat=t||'';var el=$('sstat');if(el)el.textContent=(!t||(room&&room!==SC.room))?'':t}
 function setBusy(on){SC.busy=!!on;var b=$('ssend');if(b){b.disabled=!!on;b.style.opacity=on?.6:1}}
 /* ห้องแชทเดียวกันสำหรับเจ้าของและพนักงาน: ทุกข้อความเก็บที่ chat_messages (การ์ดสรุปเข้ารหัสในช่อง body ขึ้นต้นด้วย CARD:) */
@@ -2538,16 +2597,19 @@ function staffSend(){
   setBusy(true);
   var cmd=null,slip=null;
   if(txt)cmd=buildCmd(txt,room);
+  var gate=(cmd&&cmd.ok)?reviewSend(room,cmd,att):Promise.resolve(true);
+  gate.catch(function(e){console.error(e);toast('เปิดหน้าตรวจสอบไม่สำเร็จ ลองกดส่งอีกครั้ง');return false}).then(function(go){
+  if(!go){setStat('',room);setBusy(false);return}
   var step=Promise.resolve();
   if(att.length){
     setStat('กำลังเตรียมรูปสลิป...',room);
-    step=Promise.all(att.map(prepSlip)).then(function(pres){
-      return Promise.all(pres.map(function(pre){return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){SC.local[path]=pre.small;return path})})).then(function(paths){slip=mkSlip(paths,pres)});
+    step=scanPres(att).then(function(pres){
+      return Promise.all(pres.map(function(pre){return stUp('chat/'+uid()+'.jpg',pre.small).then(function(path){SC.local[path]=pre.small;return path})})).then(function(paths){slip=mkSlip(paths,pres);if(SC.scan&&SC.scan.key===scanKey(att)&&SC.scan.ocr)slip.ocrP=SC.scan.ocr});
     });
   }
   step.then(function(){return postMsg(room,'staff',txt,slip&&slip.path)})
   .then(function(){
-    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}if($('qd'))$('qd').value='';if($('qt'))$('qt').value='';SC.qsel=null;if(qitem)qAddRecent(room,qitem);SC.att=[];showAtt();drawQuick();setStat('',room);
+    $('sx').value='';if($('qi')){$('qi').value='';$('qa').value=''}if($('qd'))$('qd').value='';if($('qt'))$('qt').value='';SC.qsel=null;if(qitem)qAddRecent(room,qitem);SC.att=[];SC.scan=null;showAtt();drawQuick();setStat('',room);
     pollRoom(room);
     return handleMsg(room,cmd,slip);
   })
@@ -2557,6 +2619,7 @@ function staffSend(){
     toast('ส่งไม่สำเร็จ: '+String((e&&e.message)||'').slice(0,120)+' (ข้อความยังอยู่ในช่อง ลองกดส่งอีกครั้ง)',5000);
   })
   .then(function(){setBusy(false);pendTick()});
+  });
 }
 function valid(x){return x&&x.until>Date.now()}
 function handleMsg(room,cmd,slip){
