@@ -2238,7 +2238,7 @@ function parseCmd(raw,room){
   var hm=HEADRE.exec(t);
   if(!hm)return{ok:false,errs:['ข้อความต้องขึ้นต้นด้วย “รับ” (รายรับ)'+(own?' หรือ “จ่าย” (รายจ่าย)':'')+' แล้วตามด้วยยอดและชื่อรายการ']};
   var head=hm[1],type=/^(จ่าย|รายจ่าย)/.test(head)?'exp':'inc';
-  if(type==='exp'&&!own)return{ok:false,errs:['พนักงานบันทึกได้เฉพาะรายรับ (ขึ้นต้นด้วย “รับ”)']};
+  
   var rest=t.slice(hm[0].length),o={type:type,force:false,amount:null,time:'',date:'',category:''};
   rest=rest.replace(/(^|\s)ยืนยัน(?=\s|$)/g,function(){o.force=true;return ' '});
   /* จำนวนเงิน: เลขที่ตามด้วย บาท / ฿ */
@@ -2398,8 +2398,8 @@ function loadAliases(){
 
 /* ---------- หมวดหมู่สำหรับปุ่มเลือกกด / คำสั่งแบบเร็ว / ซิงก์สด ---------- */
 function catGroups(){
-  var own=ME.role==='owner',t=own?SC.qtype:'inc';
-  var cats=own?(t==='exp'?EXPC:INCC):((SC.cats&&SC.cats.inc)||[]);
+  var own=ME.role==='owner',ff=(SC.fi!=null)?(SC.forms[SC.room]||[])[SC.fi]:null,t=own?SC.qtype:((ff&&ff.type)||'inc');
+  var cats=own?(t==='exp'?EXPC:INCC):((SC.cats&&SC.cats[t])||[]);
   var pl=own?prods():((SC.cats&&SC.cats.prods)||[]);
   pl=(pl||[]).filter(function(p){return p&&p.type===t&&p.name});
   var g=cats.map(function(c){return{cat:c,label:c,items:[]}}),oth={cat:'',label:'อื่น ๆ',items:[]};
@@ -2565,7 +2565,7 @@ function drawHint(){
   var ban=$('rbanner');if(ban)ban.innerHTML='ห้องที่เปิดอยู่: <b>'+ROOMS[SC.room].t+'</b> · ใช้ได้เฉพาะบัญชีช่องทาง'+(SC.room==='web'?'เว็บไซต์':'แชท');
   var ph=$('sx');if(ph)ph.placeholder='พิมพ์ข้อความ...';
   if(b)b.innerHTML=(SC.aerr&&!own?'<p class="exp">'+esc(SC.aerr)+' (ตัวอย่างด้านล่างอาจยังไม่ครบ ลองรีเฟรชหน้า)</p>':'')+
-  '<p><b>วิธีบันทึกยอด</b> กดปุ่ม “กดเอง” หรือแนบสลิป ระบบจะเปิดฟอร์มให้ ตรวจข้อมูลแล้วกด “ยืนยัน”'+(own?'':' (พนักงานบันทึกได้เฉพาะรายรับ)')+'</p>'+
+  '<p><b>วิธีบันทึกยอด</b> กดปุ่ม “กดเอง” หรือแนบสลิป ระบบจะเปิดฟอร์มให้ ตรวจข้อมูลแล้วกด “ยืนยัน”'+'</p>'+
   '<p><b>บัญชีห้องนี้:</b> '+(cs.length?esc(cs.map(function(c){return c.name}).join(', ')):'ยังไม่มี (แจ้งเจ้าของระบบให้ตั้งตัวย่อบัญชี)')+(cs.length===1?' (มีบัญชีเดียว ไม่ต้องพิมพ์ชื่อบัญชี)':'')+'</p>';
 }
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
@@ -2634,7 +2634,7 @@ function bubble(m){
     if(card)return '<div class="mb bot card">'+botRow()+''+cardHTML(card)+'<div class="mtm">'+tm+'</div></div>';
     if(!String(m.body||'').trim()&&m.tx_id&&m.meta){
       var mt=m.meta,mi=(SC.mine&&SC.mine[m.tx_id])||null,ne=mi?(+mi.n_edits||0):(+mt.edits||0);
-      var c2={type:mt.type||'inc',amt:mi?mi.amt:mt.amount,name:mi?mi.nm:mt.name,cat:mi?(mi.cat||''):(mt.cat||mt.category||''),acc:mt.acc||'',
+      var c2={type:mi?(mi.tp||'inc'):(mt.type||'inc'),amt:mi?mi.amt:mt.amount,name:mi?mi.nm:mt.name,cat:mi?(mi.cat||''):(mt.cat||mt.category||''),acc:mt.acc||'',
         date:mi?mi.d:(mt.date||new Date(m.created_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})),time:mi?(mi.tm||''):(mt.time||''),bal:null,tid:m.tx_id,warn:ne>0?'แก้ไขแล้ว '+ne+' ครั้ง':''};
       return '<div class="mb bot card">'+botRow()+cardHTML(c2)+'<div class="mtm">'+tm+'</div></div>';
     }
@@ -2769,12 +2769,12 @@ function recordNow(room,cmd,slip){
     var tchk=(src==='slip'&&!cmd.force)?api('POST','rpc/staff_tx_time_exists',{p_date:date,p_time:time},{Prefer:'return=representation'}).then(function(n){return{ok:true,n:+n||0}}).catch(function(e){if(e&&e.message==='NOAUTH')throw e;return{ok:false,n:0}}):Promise.resolve({ok:false,n:0});
     return tchk.then(function(tc){
       if(tc.n>0){setStat('',room);return hold('เวลาในสลิปซ้ำกับรายการที่บันทึกไว้แล้ว ยังไม่ได้บันทึก\nสลิปเวลา '+time+' น. วันที่ '+dth(date)+' มีรายการอยู่แล้ว '+tc.n+' รายการ (ชื่อรายการและยอดเงินซ้ำกันได้ แต่เวลาในสลิปห้ามซ้ำ)\nถ้าเป็นคนละรายการจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”')}
-      return api('POST','rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip?slip.path:'',p_force:(src!=='slip')||tc.ok||!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'});
+      return api('POST',cmd.type==='exp'?'rpc/staff_record_expense':'rpc/staff_record_tx',{p_room:room,p_name:cmd.name,p_amount:amt,p_date:date,p_time:time,p_time_src:src,p_account:cmd.accId,p_category:cmd.category||'',p_note:note,p_image:slip?slip.path:'',p_force:(src!=='slip')||tc.ok||!!cmd.force,p_warn:warn.join(' · ').slice(0,280)},{Prefer:'return=representation'});
     }).then(function(r){
       if(!r)return;
       setStat('',room);
       if(r&&r.status==='ok'){SC.pimg[room]=null;SC.pend[room]=null;return staffBalCard(room,cmd,date,{amt:amt,name:cmd.name,time:time,type:cmd.type}).then(function(){return pollRoom(room)})}
-      if(r&&r.status==='dup')return hold('อาจเป็นรายการซ้ำ ยังไม่ได้บันทึก\nมีรายการรับเงิน '+money(amt)+' บาท ของบัญชี '+cmd.accName+' วันที่ '+dth(date)+' อยู่แล้ว '+r.n+' รายการ\nถ้าต้องการบันทึกซ้ำจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”');
+      if(r&&r.status==='dup')return hold('อาจเป็นรายการซ้ำ ยังไม่ได้บันทึก\nมีรายการ'+(cmd.type==='exp'?'รายจ่าย':'รับเงิน')+' '+money(amt)+' บาท ของบัญชี '+cmd.accName+' วันที่ '+dth(date)+' อยู่แล้ว '+r.n+' รายการ\nถ้าต้องการบันทึกซ้ำจริง ให้พิมพ์คำสั่งเดิมต่อท้ายว่า “ยืนยัน”');
       return hold('บันทึกไม่สำเร็จ: '+((r&&r.msg)||'ไม่ทราบสาเหตุ'));
     });
   });
@@ -2875,7 +2875,6 @@ function fCancel(){
 }
 function fTy(i,inc){
   var f=(SC.forms[SC.room]||[])[i];if(!f)return;
-  if(!inc&&ME.role!=='owner'){toast('พนักงานบันทึกได้เฉพาะรายรับ');return}
   f.type=inc?'inc':'exp';f.tTouched=1;f.cat='';if(ME.role==='owner')SC.qtype=f.type;drawForm(true);
 }
 function fAmtIn(i,v){var f=(SC.forms[SC.room]||[])[i];if(!f)return;f.amt=v;fSum()}
@@ -2921,7 +2920,7 @@ function fSecHTML(f,i,cs,own){
   if(i===0&&f.scanning)h+='<div class="fscan">กำลังอ่านสลิป... กรอกเองไปก่อนได้เลย</div>';
   if(f.edit)h+='<div class="fscan">กำลังแก้ไขรายการ (แก้ได้ยอดเงิน รายละเอียด หมวดหมู่ · เหลือ '+(2-(+((SC.mine&&SC.mine[f.edit])||{}).n_edits||0))+' ครั้ง)</div>';
   if(!f.edit){h+='<label class="fl">วันที่บันทึก</label><div class="fdate"><span id="fdt_'+i+'">'+fDate(f.date)+'</span>'+ic('cal',24)+'<input type="date" max="'+bkToday()+'" value="'+esc(f.date)+'" onchange="fDateIn('+i+',this.value)"></div>';
-  h+='<label class="fl">ประเภทรายการ</label><div class="fseg"><button type="button" class="'+(inc?'on':'')+'" onclick="fTy('+i+',1)">'+ic('in',20)+'รับ</button><button type="button" class="'+(!inc?'on':'')+(own?'':' dis')+'" onclick="fTy('+i+',0)">'+ic('out',20)+'จ่าย</button></div>';}
+  h+='<label class="fl">ประเภทรายการ</label><div class="fseg"><button type="button" class="'+(inc?'on':'')+'" onclick="fTy('+i+',1)">'+ic('in',20)+'รับ</button><button type="button" class="'+(!inc?'on':'')+'" onclick="fTy('+i+',0)">'+ic('out',20)+'จ่าย</button></div>';}
   h+='<label class="fl">ยอดเงิน</label><input class="fin" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(f.amt)+'" placeholder="0" oninput="fAmtIn('+i+',this.value)">';
   h+='<label class="fl">รายละเอียด</label><input class="fin nm" type="text" value="'+esc(f.name)+'" placeholder="ชื่อรายการ" oninput="fNameIn('+i+',this.value)">';
   h+='<label class="fl">หมวดหมู่</label><button type="button" class="fsel" onclick="fCat('+i+')"><span class="ft" style="background:'+col+'">'+ic(inc?'coin':'bag',24)+'</span><b>'+esc(f.cat||'เลือกหมวดหมู่')+'</b><span class="ch">'+ic('chev',24)+'</span></button>';
@@ -2948,7 +2947,7 @@ function sEdit(tid){
   var room=SC.room,o=SC.mine&&SC.mine[tid];if(!o)return;
   if((+o.n_edits||0)>=2){toast('รายการนี้แก้ไขครบ 2 ครั้งแล้ว');return}
   if(SC.forms[room]&&SC.forms[room].length){toast('กรอกฟอร์มที่เปิดอยู่ให้เสร็จก่อน หรือกดยกเลิก');return}
-  var f=fNew(room,{type:'inc',amt:o.amt,date:o.d,time:o.tm||'',name:o.nm,cat:o.cat||''});
+  var f=fNew(room,{type:o.tp||'inc',amt:o.amt,date:o.d,time:o.tm||'',name:o.nm,cat:o.cat||''});
   f.edit=tid;SC.forms[room]=[f];drawForm(true);fScroll();
 }
 function fEditConfirm(room,f){
