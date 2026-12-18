@@ -2807,6 +2807,7 @@ function botRow(){return '<div class="botrow">'+mascot(34)+'<span>ผู้ช�
 function fPal(s){var h=0;s=String(s||'');for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return FPAL[h%FPAL.length]}
 function fDate(s){if(!s)return '-';var p=s.split('-');return (+p[2])+' '+FMON[(+p[1])-1]+' '+String(+p[0]+543).slice(2)}
 function fAmt(v){var n=parseFloat(v);if(!(n>=0))n=0;return '฿'+n.toLocaleString('th-TH',{maximumFractionDigits:2})}
+function fDay(id,d){if(ME.role!=='owner'||!id)return null;try{return dayTotal(id,d)}catch(e){return null}}
 function fBal(id){if(ME.role!=='owner'||!id)return null;try{return balAsOf(id,'9999-12-31')}catch(e){return null}}
 function fScroll(){setTimeout(function(){var f=$('fform');if(f&&f.scrollIntoView)f.scrollIntoView({behavior:'smooth',block:'start'})},40)}
 function fHelp(){var p=$('hpop');if(p)p.style.display=p.style.display==='none'?'block':'none'}
@@ -2893,9 +2894,9 @@ function fSum(){
     if(f.slip&&f.sDate&&f.sDate!==f.date)msgs.push('วันที่ในสลิปคือ '+dth(f.sDate));
     if((el=$('fw_'+i))){el.innerHTML=msgs.map(esc).join('<br>');el.style.display=msgs.length?'block':'none'}
     if(own&&f.accId){
-      var b=(f.accId in run)?run[f.accId]:fBal(f.accId);
+      var rk=f.accId+'|'+f.date,b=(rk in run)?run[rk]:fDay(f.accId,f.date);
       if(b==null)return;
-      var r=Math.round((b+(inc?amt:-amt))*100)/100;run[f.accId]=r;
+      var r=Math.round((b+(inc?amt:-amt))*100)/100;run[rk]=r;
       if((el=$('fb_'+i)))el.textContent=fAmt(b);
       if((el=$('fd_'+i)))el.textContent=(inc?'+ ':'− ')+fAmt(amt);
       if((el=$('fr_'+i)))el.textContent=(r<0?'−':'')+fAmt(Math.abs(r));
@@ -2903,7 +2904,7 @@ function fSum(){
   });
 }
 function fSecHTML(f,i,cs,own){
-  var inc=f.type==='inc',col=fPal(f.cat||(inc?'inc':'exp')),bal=own?fBal(f.accId):null;
+  var inc=f.type==='inc',col=fPal(f.cat||(inc?'inc':'exp')),bal=null;
   var opts=cs.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===f.accId?' selected':'')+'>'+esc(c.name)+'</option>'}).join('');
   var h='';
   if(i>0)h+='<div class="fsec"><div class="fsh"><span>รายการที่ '+(i+1)+'</span><button type="button" class="frm" onclick="fDel('+i+')" aria-label="ลบรายการ">'+ic('x',16)+'</button></div></div>';
@@ -2917,7 +2918,7 @@ function fSecHTML(f,i,cs,own){
   h+='<label class="fl">บันทึกที่กระเป๋า</label>';
   if(!cs.length)h+='<div class="fwarn" style="display:block">ห้องนี้ยังไม่มีบัญชี กรุณาแจ้งเจ้าของระบบ</div>';
   else h+='<div class="fsel"><span class="ft" style="background:#5e9a7a">'+ic('coin',24)+'</span><div><b>'+esc(f.accName||'เลือกกระเป๋า')+'</b>'+(bal!=null?'<small>'+fAmt(bal)+'</small>':'')+'</div>'+(cs.length>1?'<span class="ch">'+ic('chev',24)+'</span><select onchange="fAcc('+i+',this.value)"><option value="">เลือกกระเป๋า</option>'+opts+'</select>':'')+'</div>';
-  if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดปัจจุบัน</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดคงเหลือ</span><b id="fr_'+i+'"></b></div></div>';
+  if(own&&f.accId)h+='<div class="fsum"><div class="fsr"><span>ยอดของวันที่เลือก</span><b id="fb_'+i+'"></b></div><div class="fsr"><span>'+(inc?'รับเข้า':'จ่ายออก')+'</span><b class="'+(inc?'gi':'ge')+'" id="fd_'+i+'"></b></div><div class="fsr"><span>ยอดของวันหลังบันทึก</span><b id="fr_'+i+'"></b></div></div>';
   h+='<div class="fwarn" id="fw_'+i+'"></div>';
   return h;
 }
