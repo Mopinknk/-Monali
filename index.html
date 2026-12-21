@@ -2236,13 +2236,13 @@ function spCommit(o,force){
   }).then(function(r){
     saving=false;busyBtn(false);
     if(r&&r.status==='ok'){spDone(o,r);return}
-    if(r&&r.status==='dup'){spAskDup(o,r.n);return}
+    if(r&&r.status==='dup'){spAskDup(o,r.n,r.who);return}
     toast((r&&r.msg)||'บันทึกไม่สำเร็จ',5000);
   }).catch(function(e){saving=false;busyBtn(false);fail(e)});
 }
-function spAskDup(o,n){
+function spAskDup(o,n,who){
   pendDup=o;
-  modal('<h3>⚠ รายการนี้อาจซ้ำ</h3><p>มีรายการ'+(o.type==='inc'?'รายรับ':'รายจ่าย')+' จำนวน <b>'+money(o.amt)+'</b> บาท ในบัญชี <b>'+esc(accName(o.acc))+'</b> วันที่ '+dth(o.date)+' อยู่แล้ว '+n+' รายการ</p><div class="acts"><button class="btn o" onclick="pendDup=null;closeM()">ยกเลิก</button><button class="btn" onclick="spDupYes()">บันทึกซ้ำ</button></div>');
+  modal('<h3>⚠ รายการนี้อาจซ้ำ</h3><p>มีรายการ'+(o.type==='inc'?'รายรับ':'รายจ่าย')+' จำนวน <b>'+money(o.amt)+'</b> บาท ในบัญชี <b>'+esc(accName(o.acc))+'</b> วันที่ '+dth(o.date)+' อยู่แล้ว '+n+' รายการ</p>'+(who?'<p>ส่งโดย <b>'+esc(who)+'</b></p>':'')+'<div class="acts"><button class="btn o" onclick="pendDup=null;closeM()">ยกเลิก</button><button class="btn" onclick="spDupYes()">บันทึกซ้ำ</button></div>');
 }
 function spDupYes(){var o=pendDup;pendDup=null;closeM();if(o)spCommit(o,true)}
 function spDone(o,r){
@@ -2272,15 +2272,19 @@ function entRead(){
 function spMine(){
   HM=HM||bkToday().slice(0,7);
   mainEl().innerHTML='<h1>ประวัติพนักงาน</h1><div class="f" style="max-width:220px"><label>เดือน</label><input type="month" value="'+HM+'" onchange="HM=this.value;spMine()"></div><div class="box" style="max-width:720px" id="spml">กำลังโหลด...</div>';
+  SP.sig=null;spLoad();
+}
+function spLoad(quiet){
   var m=HM;
   rpc('staff_history',{p_month:m}).then(function(L){
-    var el=$('spml');if(!el||m!==HM)return;SP.mine=L||[];
+    var el=$('spml'),sig=JSON.stringify(L);if(!el||m!==HM||sig===SP.sig)return;SP.sig=sig;SP.mine=L||[];
     el.innerHTML=SP.mine.map(function(o){
       var can=o.mine&&(o.status==='rejected'||(o.status==='pending'&&o.n_edits<2));
       return entCard(o,can?'<button class="btn o s" onclick="spEdit(\''+o.id+'\')">'+(o.status==='rejected'?'แก้แล้วส่งใหม่':'แก้ไข (เหลือ '+(2-o.n_edits)+' ครั้ง)')+'</button>':'');
     }).join('')||'<p class="empty">ไม่มีรายการในเดือนนี้</p>';
-  }).catch(fail);
+  }).catch(function(e){if(!quiet)fail(e)});
 }
+setInterval(function(){if(ME.role==='staff'&&SP.tab==='mine'&&!document.hidden&&$('spml'))spLoad(true)},5000);
 function spEdit(id){var o=SP.mine.find(function(x){return x.id===id});if(o)entModal(o,'spEditSave',true)}
 function spEditSave(id){
   var p=entRead(),o=SP.mine.find(function(x){return x.id===id});if(!p||!o||saving)return;
