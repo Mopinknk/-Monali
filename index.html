@@ -305,7 +305,7 @@ var R2_URL='https://slips-api.mopinknk.workers.dev';
 var CH={chat:'ขายผ่านแชท',web:'ขายผ่านเว็บไซต์'};
 var EXPC=['ค่าสมัครสมาชิกแอปพรีเมี่ยม','ค่าบัญชีและค่าบริการ','ค่าโฆษณาและการตลาด','ค่าธรรมเนียมธุรกรรม','ค่าใช้จ่ายอื่น ๆ'];
 var INCC=['รายได้จากการขายแอปพรีเมี่ยม','รายรับอื่น ๆ'];
-var MENU=[['dash','Dashboard ภาพรวม'],['rep','รายงานและกราฟ'],['chat','ระบบขายผ่านแชท'],['web','ระบบขายผ่านเว็บไซต์'],['form','บันทึกรายรับ-รายจ่าย'],['hist','ประวัติรายการ'],['prod','สินค้า / ต้นทุน'],['bnk','เทียบ Statement ธนาคาร'],['cats','จัดการหมวดหมู่'],['tax','สรุปปีภาษี'],['exp','ส่งออกเอกสาร'],['doc','ออกเอกสาร'],['aud','ล็อกงวด / ประวัติแก้ไข'],['abv','พนักงาน'],['bak','สำรองข้อมูล']];
+var MENU=[['dash','Dashboard ภาพรวม'],['rep','รายงานและกราฟ'],['chat','ระบบขายผ่านแชท'],['web','ระบบขายผ่านเว็บไซต์'],['form','บันทึกรายรับ-รายจ่าย'],['hist','ประวัติรายการ'],['pend','ตรวจรายการพนักงาน'],['prod','สินค้า / ต้นทุน'],['bnk','เทียบ Statement ธนาคาร'],['cats','จัดการหมวดหมู่'],['tax','สรุปปีภาษี'],['exp','ส่งออกเอกสาร'],['doc','ออกเอกสาร'],['aud','ล็อกงวด / ประวัติแก้ไข'],['abv','พนักงาน'],['bak','สำรองข้อมูล']];
 
 /* ---------- ตัวช่วย ---------- */
 function uid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
@@ -404,7 +404,7 @@ function init(){try{localStorage.removeItem('ie_tracker_v1')}catch(e){}loadSes()
 function startApp(){
   S={shop:{name:'',logo:''},acc:[],tx:[]};
   try{var r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);fixS()}}catch(e){}
-  view='dash';render();
+  view='dash';render();rvCount();
   pull().then(function(){autoSnap('อัตโนมัติ','auto');if(view!=='form'&&!$('modalRoot').innerHTML)render();else drawBrand()}).catch(function(e){if(e&&e.message==='NOAUTH')return;console.error(e);toast('เชื่อมต่อ Supabase ไม่สำเร็จ กำลังแสดงข้อมูลที่เก็บไว้ในเครื่อง')});
 }
 function sum(list){var i=0,e=0;list.forEach(function(t){if(t.type==='inc')i+=+t.amt;else e+=+t.amt});return{inc:i,exp:e,net:i-e}}
@@ -464,12 +464,12 @@ function saveShop(){
 }
 function render(){
   drawBrand();
-  $('nav').innerHTML=MENU.map(function(m){return '<button class="'+(view===m[0]?'on':'')+'" onclick="go(\''+m[0]+'\')">'+m[1]+'</button>'}).join('');
+  $('nav').innerHTML=MENU.map(function(m){return '<button class="'+(view===m[0]?'on':'')+'" onclick="go(\''+m[0]+'\')">'+m[1]+(m[0]==='pend'&&RV.n?' ('+RV.n+')':'')+'</button>'}).join('');
   ['dash','form','hist'].forEach(function(k){var b=$('bn_'+k);if(b)b.className=view===k?'on':''});
   $('topTitle').textContent=(MENU.find(function(m){return m[0]===view})||[])[1];
-  var f={dash:rDash,chat:function(){rChan('chat')},web:function(){rChan('web')},form:rForm,hist:rHist,cats:rCats,tax:rTax,exp:rExp,doc:rDoc,bak:rBak,rep:rRep,prod:rProd,bnk:rBnk,aud:rAud,abv:rAlias}[view];
+  var f={dash:rDash,chat:function(){rChan('chat')},web:function(){rChan('web')},form:rForm,hist:rHist,pend:rPend,cats:rCats,tax:rTax,exp:rExp,doc:rDoc,bak:rBak,rep:rRep,prod:rProd,bnk:rBnk,aud:rAud,abv:rAlias}[view];
   f();
-  if(view==='dash'){var bn=bkNotice();if(bn)$('main').insertAdjacentHTML('afterbegin',bn)}
+  if(view==='dash'){var bn=bkNotice();if(RV.n)$('main').insertAdjacentHTML('afterbegin','<div class="wrnb" style="display:block;cursor:pointer" onclick="go(\'pend\')">มีรายการพนักงานรอตรวจ '+RV.n+' รายการ</div>');if(bn)$('main').insertAdjacentHTML('afterbegin',bn)}
 }
 
 
@@ -2199,7 +2199,7 @@ function spShell(){
 }
 function spTabs(){
   var el=$('sptabs');if(!el)return;
-  el.innerHTML=[['form','บันทึกรายการ'],['mine','รายการของฉันวันนี้']].map(function(t){return '<button class="'+(SP.tab===t[0]?'on':'')+'" onclick="spGo(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
+  el.innerHTML=[['form','บันทึกรายการ'],['mine','ประวัติ']].map(function(t){return '<button class="'+(SP.tab===t[0]?'on':'')+'" onclick="spGo(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
 }
 function spGo(t){
   SP.tab=(t==='mine')?'mine':'form';editId=null;
@@ -2207,7 +2207,7 @@ function spGo(t){
   spTabs();spRender();var m=$('smain');if(m)m.scrollTop=0;
 }
 function spRender(){if(SP.tab==='mine')spMine();else rForm()}
-function spDayHTML(r,d,an){return 'ยอดของวันที่ '+dth(d)+' ของ'+(an?'บัญชี <b>'+esc(an)+'</b>':'บัญชีนี้')+': รับ <b>'+money(r.inc)+'</b> · จ่าย <b>'+money(r.exp)+'</b> · สุทธิ <b>'+money(r.net)+'</b> บาท'}
+function spDayHTML(r,d,an){return 'ยอดที่อนุมัติแล้วของวันที่ '+dth(d)+' ของ'+(an?'บัญชี <b>'+esc(an)+'</b>':'บัญชีนี้')+': รับ <b>'+money(r.inc)+'</b> · จ่าย <b>'+money(r.exp)+'</b> · สุทธิ <b>'+money(r.net)+'</b> บาท'}
 function spDay(){
   var el=$('abal'),acc=$('fa')&&$('fa').value,d=$('fd')&&$('fd').value;
   if(!el)return;
@@ -2232,7 +2232,7 @@ function spCommit(o,force){
   up.then(function(paths){
     var img=!paths.length?'':(paths.length===1?paths[0]:JSON.stringify(paths));
     var note='บันทึกผ่านหน้าพนักงาน โดย '+ME.name+(o.note?' · '+o.note:'');
-    return api('POST','rpc/staff_save_tx',{p_type:o.type,p_room:o.ch,p_name:o.name,p_amount:o.amt,p_date:o.date,p_time:o.time||'',p_account:o.acc,p_category:o.cat||'',p_note:note,p_image:img,p_force:!!force},{Prefer:'return=representation'});
+    return api('POST','rpc/staff_submit',{p_id:null,p_qty:curProd?curQ():null,p_type:o.type,p_room:o.ch,p_name:o.name,p_amount:o.amt,p_date:o.date,p_time:o.time||'',p_account:o.acc,p_category:o.cat||'',p_note:note,p_image:img,p_force:!!force},{Prefer:'return=representation'});
   }).then(function(r){
     saving=false;busyBtn(false);
     if(r&&r.status==='ok'){spDone(o,r);return}
@@ -2247,43 +2247,83 @@ function spAskDup(o,n){
 function spDupYes(){var o=pendDup;pendDup=null;closeM();if(o)spCommit(o,true)}
 function spDone(o,r){
   var ac=S.acc.find(function(x){return x.id===o.acc});
-  savedMsg='<div class="okb"><span><b>✓ บันทึกแล้ว</b> '+esc(o.name)+' · <b class="'+(o.type==='inc'?'inc':'exp')+'">'+(o.type==='inc'?'+':'−')+money(o.amt)+'</b> บาท'+(r.day?'<br>'+spDayHTML(r.day,o.date,ac?ac.name:''):'')+'</span><a onclick="spGo(\'mine\')">ดูรายการของฉัน</a></div>';
+  savedMsg='<div class="okb"><span><b>✓ ส่งให้เจ้าของตรวจแล้ว</b> '+esc(o.name)+' · <b class="'+(o.type==='inc'?'inc':'exp')+'">'+(o.type==='inc'?'+':'−')+money(o.amt)+'</b> บาท'+(r.day?'<br>'+spDayHTML(r.day,o.date,ac?ac.name:''):'')+'</span><a onclick="spGo(\'mine\')">ดูประวัติ</a></div>';
   editId=null;formImgs=[];imgTouched=false;preset=o.ch;lastAcc=o.acc;slipRecv='';typeTouched=false;
-  toast('บันทึกรายการแล้ว',3000);
+  toast('ส่งให้เจ้าของตรวจแล้ว',3000);
   SP.mine=[];rForm();var m=$('smain');if(m)m.scrollTop=0;
 }
+var ST={'pending':'⏳ รอตรวจ','approved':'✓ อนุมัติแล้ว','rejected':'✕ ตีกลับ'},HM='';
+function rpc(n,b){return api('POST','rpc/'+n,b,{Prefer:'return=representation'})}
+function entCard(o,btns){
+  var inc=o.type!=='exp';
+  return '<div style="padding:12px 0;border-bottom:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:10px"><b>'+esc(o.name)+'</b><b class="'+(inc?'inc':'exp')+'" style="white-space:nowrap">'+(inc?'+':'−')+money(o.amount)+'</b></div><small style="color:var(--mute)">'+dth(o.tx_date)+(o.tx_time?' '+esc(o.tx_time):'')+' · '+esc(accName(o.account_id))+' · '+esc(o.category||'')+'<br>โดย '+esc(o.staff_name)+' · '+ST[o.status]+(o.owner_edited?' · เจ้าของแก้ไข':'')+'</small>'+(o.reason?'<div class="exp" style="font-size:13px">เหตุผล: '+esc(o.reason)+'</div>':'')+(btns?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+btns+'</div>':'')+'</div>';
+}
+function entCats(sel){var L=($('rvt').value==='exp'?EXPC:INCC).slice();if(sel&&L.indexOf(sel)<0)L.push(sel);$('rvc').innerHTML=L.map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
+function entModal(o,fn,slip){
+  modal('<h3>แก้ไขรายการ</h3><div class="f"><label>ประเภท</label><select id="rvt" onchange="entCats()"><option value="inc">รายรับ</option><option value="exp">รายจ่าย</option></select></div><div class="f"><label>บัญชี</label><select id="rva">'+S.acc.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+(a.ch==='web'?' (เว็บ)':' (แชท)')+'</option>'}).join('')+'</select></div><div class="f"><label>วันที่</label><input id="rvd" type="date" value="'+o.tx_date+'"></div><div class="f"><label>จำนวนเงิน</label><input id="rvm" type="number" step="0.01" value="'+o.amount+'"></div><div class="f"><label>รายละเอียด</label><input id="rvn" value="'+esc(o.name)+'"></div><div class="f"><label>หมวดหมู่</label><select id="rvc"></select></div>'+(slip?'<div class="f"><label>เปลี่ยนรูปสลิป (ไม่เลือก = ใช้รูปเดิม)</label><input id="rvf" type="file" accept="image/*"></div>':'')+'<div class="acts"><button class="btn o" onclick="closeM()">ยกเลิก</button><button class="btn" onclick="'+fn+'(\''+o.id+'\')">บันทึก</button></div>');
+  $('rvt').value=o.type;$('rva').value=o.account_id;entCats(o.category);
+}
+function entRead(){
+  var a=S.acc.find(function(x){return x.id===$('rva').value}),p={type:$('rvt').value,account_id:a&&a.id,channel:a&&a.ch,tx_date:$('rvd').value,amount:parseFloat($('rvm').value),name:$('rvn').value.trim(),category:$('rvc').value};
+  if(!a||!p.tx_date||!p.name||!(p.amount>0)){toast('กรุณากรอกข้อมูลให้ครบ');return null}
+  return p;
+}
+/* พนักงาน: ประวัติของทุกคน */
 function spMine(){
-  mainEl().innerHTML='<h1>รายการของฉันวันนี้</h1><p class="sub">รายการที่คุณบันทึกไว้วันนี้ แก้ไขได้ไม่เกิน 2 ครั้งต่อรายการ (แก้ได้ยอดเงิน รายละเอียด หมวดหมู่)</p><div class="box" style="max-width:720px" id="spml"><p class="bkst">กำลังโหลด...</p></div>';
-  Promise.all(['chat','web'].map(function(r){return api('POST','rpc/staff_my_txs',{p_room:r},{Prefer:'return=representation'})})).then(function(a){
-    var L=[].concat(a[0]||[],a[1]||[]).sort(function(x,y){return String(y.tm||'').localeCompare(String(x.tm||''))});
-    SP.mine=L;
-    var el=$('spml');if(!el)return;
-    el.innerHTML=L.map(function(o){
-      var n=+o.n_edits||0,inc=o.tp!=='exp';
-      return '<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><div style="min-width:0"><b>'+esc(o.nm)+'</b><br><small style="color:var(--mute)">'+esc(o.cat||'')+(o.tm?' · '+esc(o.tm)+' น.':'')+(n?' · แก้ไขแล้ว '+n+' ครั้ง':'')+'</small></div><div style="text-align:right;white-space:nowrap"><b class="'+(inc?'inc':'exp')+'">'+(inc?'+':'−')+money(o.amt)+'</b><br>'+(n<2?'<button class="btn o s" onclick="spEdit(\''+esc(o.txid)+'\')">แก้ไข (เหลือ '+(2-n)+' ครั้ง)</button>':'<small style="color:var(--mute)">แก้ไขครบ 2 ครั้งแล้ว</small>')+'</div></div>';
-    }).join('')||'<p class="empty">วันนี้ยังไม่มีรายการที่คุณบันทึก</p>';
-  }).catch(function(e){
-    if(e&&e.message==='NOAUTH')return;console.error(e);
-    var el=$('spml');if(el)el.innerHTML='<p class="bkst">โหลดรายการไม่สำเร็จ: '+esc(String((e&&e.message)||'').slice(0,160))+'</p>';
-  });
+  HM=HM||bkToday().slice(0,7);
+  mainEl().innerHTML='<h1>ประวัติพนักงาน</h1><div class="f" style="max-width:220px"><label>เดือน</label><input type="month" value="'+HM+'" onchange="HM=this.value;spMine()"></div><div class="box" style="max-width:720px" id="spml">กำลังโหลด...</div>';
+  var m=HM;
+  rpc('staff_history',{p_month:m}).then(function(L){
+    var el=$('spml');if(!el||m!==HM)return;SP.mine=L||[];
+    el.innerHTML=SP.mine.map(function(o){
+      var can=o.mine&&(o.status==='rejected'||(o.status==='pending'&&o.n_edits<2));
+      return entCard(o,can?'<button class="btn o s" onclick="spEdit(\''+o.id+'\')">'+(o.status==='rejected'?'แก้แล้วส่งใหม่':'แก้ไข (เหลือ '+(2-o.n_edits)+' ครั้ง)')+'</button>':'');
+    }).join('')||'<p class="empty">ไม่มีรายการในเดือนนี้</p>';
+  }).catch(fail);
 }
-function spEdit(tid){
-  var o=(SP.mine||[]).find(function(x){return x.txid===tid});if(!o)return;
-  var n=+o.n_edits||0;
-  if(n>=2){toast('รายการนี้แก้ไขครบ 2 ครั้งแล้ว');return}
-  var L=(o.tp==='exp'?EXPC:INCC).slice();if(o.cat&&L.indexOf(o.cat)<0)L.push(o.cat);
-  modal('<h3>แก้ไขรายการ</h3><p style="margin:0 0 10px;color:var(--mute);font-size:13px">แก้ไขได้อีก '+(2-n)+' ครั้ง</p><div class="f"><label>จำนวนเงิน (บาท)</label><input id="sea" type="number" inputmode="decimal" min="0" step="0.01" value="'+esc(o.amt)+'"></div><div class="f"><label>ชื่อรายการ / รายละเอียด</label><input id="sen" value="'+esc(o.nm)+'"></div><div class="f"><label>หมวดหมู่</label><select id="sec">'+L.map(function(c){return '<option'+(c===o.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div class="acts"><button class="btn o" onclick="closeM()">ยกเลิก</button><button class="btn" id="sesb" onclick="spEditSave(\''+esc(tid)+'\')">บันทึกการแก้ไข</button></div>');
+function spEdit(id){var o=SP.mine.find(function(x){return x.id===id});if(o)entModal(o,'spEditSave',true)}
+function spEditSave(id){
+  var p=entRead(),o=SP.mine.find(function(x){return x.id===id});if(!p||!o||saving)return;
+  var f=$('rvf').files[0];saving=true;
+  (f?compressImg(f).then(function(d){return stUp('chat/'+uid()+'.jpg',d)}):Promise.resolve('')).then(function(img){
+    return rpc('staff_submit',{p_id:id,p_type:p.type,p_room:p.channel,p_name:p.name,p_amount:p.amount,p_date:p.tx_date,p_time:o.tx_time||'',p_account:p.account_id,p_category:p.category,p_note:o.note||'',p_image:img,p_qty:o.qty,p_force:true});
+  }).then(function(r){saving=false;if(r&&r.status==='ok'){closeM();toast('ส่งให้เจ้าของตรวจแล้ว');spMine()}else toast((r&&r.msg)||'ไม่สำเร็จ',5000)}).catch(function(e){saving=false;fail(e)});
 }
-function spEditSave(tid){
-  var amt=parseFloat($('sea').value),nm=$('sen').value.trim(),cat=$('sec').value,b=$('sesb');
-  if(!(amt>0)){toast('กรุณาใส่ยอดเงิน');return}
-  if(!nm){toast('กรุณาใส่รายละเอียด');return}
-  b.disabled=true;
-  api('POST','rpc/staff_edit_tx',{p_tx:tid,p_name:nm,p_amount:amt,p_category:cat},{Prefer:'return=representation'}).then(function(r){
-    if(r&&r.status==='ok'){closeM();toast('แก้ไขรายการแล้ว เหลืออีก '+r.left+' ครั้ง',3500);spMine();return}
-    b.disabled=false;toast((r&&r.msg)||'แก้ไขไม่สำเร็จ',5000);
-  }).catch(function(e){b.disabled=false;fail(e)});
+/* เจ้าของ: ตรวจรายการพนักงาน */
+var RV={st:'pending',list:[],n:0};
+function rvCount(){rpc('owner_pending_list',{p_status:'pending'}).then(function(L){var n=(L||[]).length;if(n!==RV.n){RV.n=n;if(view!=='form'&&!$('modalRoot').innerHTML)render()}}).catch(function(){})}
+function rPend(){
+  $('main').innerHTML='<h1>ตรวจรายการพนักงาน</h1><p class="sub">รายการจะเข้าประวัติจริงเมื่อกดอนุมัติเท่านั้น</p><div style="display:flex;gap:8px;margin-bottom:12px">'+['pending','rejected','approved'].map(function(k){return '<button class="btn s'+(RV.st===k?'':' o')+'" onclick="RV.st=\''+k+'\';rPend()">'+ST[k]+'</button>'}).join('')+'</div><div class="box" style="max-width:820px" id="rvl">กำลังโหลด...</div>';
+  var st=RV.st;
+  rpc('owner_pending_list',{p_status:st}).then(function(L){
+    var el=$('rvl');if(!el||st!==RV.st)return;RV.list=L||[];
+    el.innerHTML=RV.list.map(function(o){
+      var dup=st==='pending'&&S.tx.some(function(t){return t.acc===o.account_id&&t.date===o.tx_date&&t.type===o.type&&Math.abs(t.amt-o.amount)<0.005});
+      var b=o.image?'<button class="btn o s" onclick="rvImg(\''+o.id+'\')">ดูสลิป</button>':'';
+      if(st==='pending')b+='<button class="btn s" onclick="rvOk(\''+o.id+'\')">อนุมัติ</button><button class="btn o s" onclick="rvEdit(\''+o.id+'\')">แก้ไข</button><button class="btn o s" onclick="rvNo(\''+o.id+'\')">ตีกลับ</button>';
+      return entCard(o,b+(dup?'<small class="exp">⚠ ในประวัติมีรายการวันและยอดเดียวกัน</small>':''));
+    }).join('')||'<p class="empty">ไม่มีรายการ</p>';
+  }).catch(function(e){var el=$('rvl');if(el)el.textContent='โหลดไม่สำเร็จ ตรวจว่ารันไฟล์ staff_approval.sql แล้ว';fail(e)});
 }
+function rvGet(id){return RV.list.find(function(x){return x.id===id})}
+function rvImg(id){resolveImgs(rvGet(id).image).then(function(ims){modal('<div class="vimgs">'+ims.map(function(i){return '<img src="'+i+'">'}).join('')+'</div><div class="acts"><button class="btn o" onclick="closeM()">ปิด</button></div>')}).catch(fail)}
+function rvSend(id,act,reason,patch,msg){
+  if(saving)return Promise.resolve();saving=true;
+  return rpc('owner_review',{p_id:id,p_action:act,p_reason:reason,p_patch:patch}).then(function(r){
+    saving=false;if(!r||r.status!=='ok'){toast((r&&r.msg)||'ไม่สำเร็จ',5000);return}
+    closeM();toast(msg);
+    return (act==='approve'?pull().then(function(){var t=S.tx.find(function(x){return x.id===id});if(t)audTx(null,null,t)}):Promise.resolve()).then(function(){if(act!=='edit')RV.n=Math.max(0,RV.n-1);render()});
+  }).catch(function(e){saving=false;fail(e)});
+}
+function rvOk(id){
+  var o=rvGet(id),p=findProd(o.name,o.type),q=+o.qty||1,cost=null;
+  if(p&&o.type==='inc'&&p.cost!=null&&p.cost!=='')cost=Math.round(p.cost*q*100)/100;
+  rvSend(id,'approve','',{qty:p?q:o.qty,cost:cost},'อนุมัติแล้ว เข้าประวัติจริงเรียบร้อย');
+}
+function rvEdit(id){entModal(rvGet(id),'rvSave')}
+function rvSave(id){var p=entRead();if(!p)return;p.owner_edited=true;rvSend(id,'edit','',p,'บันทึกการแก้ไขแล้ว กดอนุมัติเมื่อตรง')}
+function rvNo(id){modal('<h3>ตีกลับรายการ</h3><div class="f"><label>เหตุผล</label><input id="rvr"></div><div class="acts"><button class="btn o" onclick="closeM()">ยกเลิก</button><button class="btn d" onclick="rvReject(\''+id+'\')">ตีกลับ</button></div>')}
+function rvReject(id){var r=$('rvr').value.trim();if(!r){toast('กรุณาใส่เหตุผล');return}rvSend(id,'reject',r,{},'ตีกลับให้พนักงานแล้ว')}
 function stopStaff(){
   document.body.classList.remove('staff');
   var el=$('staffApp');if(el){el.style.display='none';el.innerHTML=''}
